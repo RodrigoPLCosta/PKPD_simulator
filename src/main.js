@@ -17,6 +17,7 @@ import { initTheme } from './ui/theme.js';
 /* ── Init ── */
 initControls();
 initTheme(getChartRef());
+document.getElementById('startup').remove();
 
 /* ── Service Worker registration ── */
 if ('serviceWorker' in navigator) {

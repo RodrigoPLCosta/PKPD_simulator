@@ -89,7 +89,11 @@ svg { flex: none; vertical-align: middle }
   border-left: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
 .tb button { min-width: var(--control, 36px) }
+.tb .tb-btn.on { font-weight: 500 }
 .fab-params, .sb-overlay { display: none }
+/* Keep the layout measurable for the chart and scales during initialization. */
+#startup { position: absolute; padding: var(--s4) }
+#startup + .ly, .hd:has(+ #startup) :is(.tb, .fab-params) { visibility: hidden }
 .ly { display: grid; grid-template-columns: var(--sidebar, 352px) minmax(0,1fr) }
 .sb {
   align-self: start;

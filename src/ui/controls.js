@@ -307,7 +307,7 @@ function updateDrugFilter() {
     const dk = b.dataset.k;
     const d = D[dk];
     const matchesClass = activeClassFilter === 'all' || d.cat === activeClassFilter;
-    const haystack = (d.l + ' ' + d.cat + ' ' + dk).toLowerCase();
+    const haystack = [d.l, d.cat, dk, d.activeName, d.avibactam?.activeName].filter(Boolean).join(' ').toLowerCase();
     const matchesSearch = !query || haystack.includes(query);
     b.parentElement.hidden = !(matchesClass && matchesSearch);
   });
@@ -521,6 +521,13 @@ export function initControls() {
   }
   renderDrugList();
 
+  // Backward tabbing can leave the explanation above the viewport.
+  for (const card of metricOrder) {
+    card.addEventListener('focus', () => {
+      card.querySelector('.tip').scrollIntoView({ block: 'nearest' });
+    });
+  }
+
   // Scenarios
   SCENARIOS.forEach(function (s) {
     const b = document.createElement('button');
@@ -547,7 +554,13 @@ export function initControls() {
   ];
   P.forEach(function (p) {
     const sl = document.getElementById(p.s), nm = document.getElementById(p.n);
+    let beforeEdit;
+    nm.addEventListener('focus', () => { beforeEdit = captureState(); });
     function commit(value) {
+      if (beforeEdit && value !== sl.value) {
+        pushUndo(beforeEdit);
+        beforeEdit = null;
+      }
       const continuous = p.s === 'int' && document.querySelector('.inf-btn.on[data-v="ci"]');
       sl.value = value;
       if (nm.valueAsNumber !== sl.valueAsNumber) nm.value = sl.value;
@@ -587,7 +600,7 @@ export function initControls() {
       else if (nm.value !== sl.value) commit(nm.value);
     }
     nm.addEventListener('change', finishEditing);
-    nm.addEventListener('blur', finishEditing);
+    nm.addEventListener('blur', () => { finishEditing(); beforeEdit = null; });
   });
 
   // MIC controls
@@ -635,7 +648,7 @@ export function initControls() {
     cmpData = { pts: result.pts, cmax: result.cmax, label: component ? label + ' · curva de ' + component : label };
     document.getElementById('cmp-tag').hidden = false;
     document.getElementById('cmp-tag').textContent = cmpData.label;
-    document.getElementById('btn-clear').style.display = '';
+    document.getElementById('btn-clear').disabled = false;
     this.classList.add('on');
     update();
   });
@@ -643,7 +656,7 @@ export function initControls() {
     cmpData = null;
     document.getElementById('cmp-tag').hidden = true;
     document.getElementById('btn-snap').classList.remove('on');
-    this.style.display = 'none';
+    this.disabled = true;
     document.getElementById('btn-snap').focus();
     update();
   });
@@ -653,7 +666,7 @@ export function initControls() {
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
       const tag = document.activeElement.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if ((tag === 'INPUT' && document.activeElement.id !== 'chart-time') || tag === 'TEXTAREA') return;
       e.preventDefault(); popUndo();
     }
   });
@@ -667,10 +680,6 @@ export function initControls() {
     sl.addEventListener('mousedown', function () { if (!_restoringUndo) pushUndo(); });
     sl.addEventListener('touchstart', function () { if (!_restoringUndo) pushUndo(); }, { passive: true });
   });
-  ['dose-n', 'int-n', 'inf-n', 'gfr-n', 'wt-n', 'ld-n', 'ldc-n', 'ldi-n'].forEach(function (id) {
-    document.getElementById(id).addEventListener('focus', function () { if (!_restoringUndo) pushUndo(); });
-  });
-
   // Mobile drawer
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sb-overlay');
@@ -684,6 +693,8 @@ export function initControls() {
     document.querySelector('main').inert = open;
     document.querySelector('.tb').inert = open;
     if (open) {
+      // Hidden tracks had zero width. Place their marks before the first visible frame.
+      refreshScales();
       sidebar.scrollTop = 0;
       btnSelectDrug.focus({ preventScroll: true });
     } else if (window.innerWidth <= 768) fabBtn.focus();

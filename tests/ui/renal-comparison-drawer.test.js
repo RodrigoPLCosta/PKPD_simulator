@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/dom';
 import { expect, it } from 'vitest';
-import { renderApp } from './helpers/renderApp.js';
+import { readCssFixture, renderApp } from './helpers/renderApp.js';
 
 const byId = id => document.getElementById(id);
 
@@ -68,4 +68,33 @@ it('M09 — mobile controls reopen after crossing the desktop breakpoint', async
   expect(button).not.toHaveClass('hidden');
   button.click();
   expect(drawer).toHaveClass('drawer-open');
+});
+
+it('keeps the clear button in the toolbar layout while comparison is unavailable', async () => {
+  await renderApp();
+  const style = document.createElement('style');
+  style.textContent = readCssFixture('src/styles/base.css');
+  document.head.append(style);
+  const save = byId('btn-snap');
+  const weight = getComputedStyle(save).fontWeight;
+  const clear = byId('btn-clear');
+  expect(clear).toBeVisible();
+  expect(clear).toBeDisabled();
+  byId('btn-snap').click();
+  expect(clear).toBeEnabled();
+  expect(getComputedStyle(save).fontWeight).toBe(weight);
+  clear.click();
+  expect(clear).toBeDisabled();
+  expect(clear).toBeVisible();
+});
+
+it('positions marks synchronously when the hidden drawer gains a width', async () => {
+  await renderApp({ width: 390 });
+  const group = byId('dose-btns');
+  Object.defineProperty(group, 'clientWidth', {
+    get: () => byId('sidebar').classList.contains('drawer-open') ? 320 : 0
+  });
+  byId('fab-params').click();
+  expect(parseFloat(group.style.height)).toBeGreaterThan(0);
+  expect(parseFloat(group.lastElementChild.style.left)).toBeGreaterThan(0);
 });
