@@ -99,7 +99,7 @@ it('M04 restores scenario highlights on undo and clears stale selections on edit
   el('btn-undo').click();
   expect(document.querySelector('.sc-btn.active')).toBeNull();
   preset('Mero IE 3h');
-  el('mic-up').click();
+  fireEvent.change(el('mic-n'), { target: { value: '4' } });
   expect(document.querySelector('.sc-btn.active')).toBeNull();
   el('btn-undo').click();
   expect(document.querySelector('.sc-btn.active')).toHaveTextContent('Mero IE 3h');
@@ -120,4 +120,30 @@ it('G05 and G09 preserve decimal entry and activate a positive loading amount', 
   await user.tab();
   checkPair('ld', 175);
   checkPair('ldc', 1);
+});
+
+it('keeps time marks, custom times and continuous infusion in sync', () => {
+  document.querySelector('#inf-btns [data-v="ci"]').click();
+  fireEvent.keyDown(el('int-scale'), { key: 'PageUp' });
+  checkPair('int', 12);
+  checkPair('inf', 720);
+  expect(el('inf-scale')).toHaveAttribute('aria-valuetext', '720 min');
+  expect(el('inf-btns')).toHaveTextContent('IC · 12 h');
+  input('inf-scale', 5000);
+  checkPair('inf', 180);
+  fireEvent.keyDown(el('inf-scale'), { key: 'ArrowLeft' });
+  checkPair('inf', 179);
+  input('inf-n', 45);
+  expect(el('inf-scale')).toHaveAttribute('aria-valuetext', '45 min');
+});
+
+it('uses only MIC dilutions across marks, range and select', () => {
+  expect(el('mic-n').options).toHaveLength(13);
+  fireEvent.change(el('mic-n'), { target: { value: '0.125' } });
+  expect(el('mic').value).toBe('1');
+  input('mic', 0);
+  expect(el('mic-n').value).toBe('0.0625');
+  document.querySelector('#mic-btns [data-v="12"]').click();
+  expect(el('mic-n').value).toBe('256');
+  expect(el('mic')).toHaveAttribute('aria-valuetext', '256 mg/L');
 });

@@ -76,30 +76,30 @@ sub { line-height: 0 }
 }
 .mc:is(:focus,:hover) .tip { display: block }
 .mc:nth-last-child(-n+2) .tip { right: 0 }
-.info-card:not([hidden]) + .info-card { margin-top: var(--s2) }
+#info-alert { margin-bottom: var(--s4) }
 #info-alert[data-level=danger] { border-left: 3px solid; padding-left: var(--s2) }
 .info-card-title { display: inline; font-weight: 700; margin-right: var(--s1) }
 .info-card-text { display: inline }
-.tabs { margin-top: var(--s4) }
-.tabs-bar {
-  display: flex;
-  gap: var(--s6);
+.education {
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  line-height: 1.6;
 }
-.tabs-bar .tab {
-  padding: var(--s2) 0;
-  background: transparent;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
+.education summary {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--accent);
+  font-weight: 500;
 }
-.tabs-bar .tab.on { border-color: var(--accent) }
-.tab-pane, .pk-below-body { display: none; padding-block: var(--s4); line-height: 1.6 }
-.tab-pane.on, .pk-below.open .pk-below-body { display: block }
-.tab-pane p + p, .pk-tgt, .warn-model { margin-top: var(--s2) }
-.tab-pane p { max-width: 95ch }
-.tab-pane span[style*="color"] { color: var(--alert) !important; font-weight: 600 }
-.pk-below { border-block: 1px solid color-mix(in srgb, var(--ink) 18%, transparent) }
-.pk-below-toggle { min-height: 44px }
+.education summary::-webkit-details-marker { display: none }
+.education[open] summary span { transform: rotate(90deg) }
+.education[open] { padding-bottom: var(--s4) }
+.education :is(p, #info-model) { max-width: 95ch; overflow-wrap: anywhere }
+.education p + p, #info-model, #info-model + p, .pk-tgt, .warn-model { margin-top: var(--s2) }
+.explanation span[style*="color"] { color: var(--alert) !important; font-weight: 600 }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); margin-top: var(--s2) }
 .pk-title, .pk-v { font-weight: 600 }
 
@@ -110,7 +110,6 @@ sub { line-height: 0 }
 }
 @media (max-width: 1060px) {
   #target-control { order: 1; width: 100% }
-  .tabs-bar { gap: var(--s4) }
 }
 @media (max-width: 560px) {
   .ms { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s3) }
@@ -122,5 +121,4 @@ sub { line-height: 0 }
   .cv-label { font-size: var(--caption) }
   .cw { height: 260px }
   .cv-window { gap: var(--s1) }
-  .tabs-bar { justify-content: space-between; gap: var(--s1); font-size: var(--caption) }
 }

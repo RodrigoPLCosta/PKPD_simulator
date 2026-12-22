@@ -13,10 +13,8 @@ import './styles/controls.css';
 /* ── UI bootstrap ── */
 import { initControls, getChartRef } from './ui/controls.js';
 import { initTheme } from './ui/theme.js';
-import { initClinicalPanel } from './ui/clinicalPanel.js';
 
 /* ── Init ── */
-initClinicalPanel();
 initControls();
 initTheme(getChartRef());
 

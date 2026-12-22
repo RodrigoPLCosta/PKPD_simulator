@@ -13,7 +13,7 @@ it('shows coordinated active amounts and both independent results for ceftazidim
   expect(el('model-note')).toHaveTextContent('2000 mg de ceftazidima + 500 mg de avibactam');
   expect(el('info-status')).toHaveTextContent(/Ceftazidima.*Avibactam fT>1 mg\/L/);
   const inhibitor = series(chart, 'Avibactam livre').data;
-  el('mic-up').click();
+  fireEvent.change(el('mic-n'), { target: { value: '4' } });
   expect(series(chart, 'Avibactam livre').data).toEqual(inhibitor);
   expect(el('pk-info')).toHaveTextContent('22.2 L / 13.10 L/h');
   change('experimental');

@@ -56,19 +56,18 @@ it('filters the list and keeps the favorite and drug buttons independent', async
   expect(document.getElementById('target-label')).toHaveTextContent('1 mg/L');
 });
 
-it('navigates education and pharmacokinetic parameters with the keyboard', async () => {
+it('opens and closes each native disclosure independently', async () => {
   const user = userEvent.setup();
   await renderApp();
-  document.getElementById('show-interp').focus();
-  await user.keyboard('{ArrowRight}');
-  expect(document.getElementById('show-limits')).toHaveFocus();
-  expect(document.getElementById('tab-limits')).toHaveClass('on');
-  await user.keyboard('{End}');
-  expect(document.getElementById('show-refs')).toHaveAttribute('aria-selected', 'true');
-  const toggle = document.querySelector('.pk-below-toggle');
-  toggle.focus();
-  await user.keyboard('{Enter}');
-  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  for (const key of ['interp', 'limits', 'pk', 'refs']) {
+    const toggle = document.getElementById('show-' + key);
+    const section = toggle.closest('details');
+    expect(section.open).toBe(false);
+    await user.click(toggle);
+    expect(section.open).toBe(true);
+    await user.click(toggle);
+    expect(section.open).toBe(false);
+  }
 });
 
 it('keeps the joint result visible and distinguishes observations from warnings', async () => {

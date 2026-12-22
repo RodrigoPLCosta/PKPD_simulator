@@ -47,13 +47,12 @@ export function updateClinicalCards(sel, drug, r, gfr, context) {
     adv?.model ? stripLeadingLabel(adv.model) : 'Modelo IV de um compartimento.';
 }
 
-/** Model limitations and exposure warnings remain visible above all tabs. */
+/** Refresh educational content without changing which sections are open. */
 export function updateClinicalTabs(sel, drug, metric) {
   const classKey = { cmin: '_trough', cmaxmic: '_cmax', auc: '_auc', tmic: '_tmic' }[metric.card];
   const base = EDU[classKey] || { why: '', ref: '' };
   const specific = EDU[sel] || {};
   const adv = ADV[sel];
-  // Interpretação tab
   const interpEl = document.getElementById('tab-interp');
   if (interpEl) {
     let html = base.why || '<p>Selecione um antimicrobiano para ver a interpretação.</p>';
@@ -64,7 +63,6 @@ export function updateClinicalTabs(sel, drug, metric) {
   const limitsEl = document.getElementById('tab-limits');
   limitsEl.innerHTML = adv ? '<p>' + adv.adv + '</p>' : '<p>Sem limitações específicas registradas.</p>';
 
-  // Referências tab
   const refsEl = document.getElementById('tab-refs');
   if (refsEl) {
     const parts = [];
@@ -78,42 +76,4 @@ export function updateClinicalTabs(sel, drug, metric) {
       link.rel = 'noopener noreferrer';
     });
   }
-}
-
-/**
- * Wire tab buttons (one-time).
- */
-export function initClinicalPanel() {
-  const bar = document.getElementById('tabs-bar');
-  if (!bar) return;
-  bar.addEventListener('click', function (ev) {
-    const target = ev.target instanceof Element ? ev.target.closest('.tab') : null;
-    if (!target) return;
-    const tabId = target.getAttribute('data-tab');
-    if (!tabId) return;
-    bar.querySelectorAll('.tab').forEach(function (t) {
-      const on = t === target;
-      t.tabIndex = on ? 0 : -1;
-      t.classList.toggle('on', on);
-      t.setAttribute('aria-selected', String(on));
-    });
-    document.querySelectorAll('.tab-pane').forEach(function (p) {
-      p.classList.toggle('on', p.getAttribute('data-pane') === tabId);
-    });
-  });
-
-  bar.addEventListener('keydown', ev => {
-    const tabs = Array.from(bar.querySelectorAll('button'));
-    const current = tabs.findIndex(tab => tab === ev.target);
-    const next = {
-      ArrowLeft: (current + tabs.length - 1) % tabs.length,
-      ArrowRight: (current + 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1
-    }[ev.key];
-    if (next === undefined) return;
-    ev.preventDefault();
-    tabs[next].focus();
-    tabs[next].click();
-  });
 }

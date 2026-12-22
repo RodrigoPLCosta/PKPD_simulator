@@ -1,3 +1,4 @@
+import { initScales, refreshScales } from './scales.js';
 /**
  * Controls module — event listeners, input sync, undo, mobile drawer.
  * This is the "glue" module that connects UI inputs to the PK engine.
@@ -338,7 +339,7 @@ function modelNote(drug, state, result, metric) {
     } else notes.push(`Curva parcial de ${drug.activeName}. Dos ${state.dose} mg da associação, ${active(state.dose)} mg correspondem ao componente simulado.${attack}`);
   }
   if (result.avibactam && state.targetContext !== 'joint') notes.push('Curva de ceftazidima isolada.');
-  if (metric.card === 'tmic') notes.push(`Intervalo avaliado de ${result.ssStart} a ${result.cminTime} h.`);
+  if (metric.card === 'tmic') notes.push(`Intervalo avaliado · ${result.ssStart}–${result.cminTime} h`);
   if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
   if (drug.noFree) notes.push('Curva total ilustrativa. A fração livre não é estimada para a formulação lipossomal.');
   if (state.sel === 'voriconazole') notes.push('Curva ilustrativa. O modelo linear não reproduz o metabolismo saturável.');
@@ -355,6 +356,7 @@ function modelNote(drug, state, result, metric) {
 // ─── Main update ───
 let displayedSimulation;
 function update() {
+  refreshScales();
   const state = getCurrentUIState();
   const { dose, int: intv, inf: infn, mic: micv, gfr, wt, ld, ldc, ldi } = state;
   const drug = D[sel];
@@ -592,18 +594,28 @@ export function initControls() {
   // MIC controls
   const micSlider = document.getElementById('mic');
   const micDisplay = document.getElementById('mic-n');
-  function updateMicDisplay() { micDisplay.value = micFromSlider(micSlider.value); }
-  micSlider.addEventListener('input', function () { updateMicDisplay(); updateEdited(); });
-  document.getElementById('mic-up').addEventListener('click', function () {
+  for (const value of MIC_STEPS) micDisplay.add(new Option(String(value), String(value)));
+  function chooseMic(index) {
     if (!_restoringUndo) pushUndo();
-    const idx = parseInt(micSlider.value);
-    if (idx < MIC_STEPS.length - 1) { micSlider.value = idx + 1; updateMicDisplay(); updateEdited(); }
+    micSlider.value = index;
+    micSlider.dispatchEvent(new Event('input'));
+  }
+  micDisplay.addEventListener('change', () => chooseMic(micDisplay.selectedIndex));
+  micSlider.addEventListener('input', () => {
+    micDisplay.value = micFromSlider(micSlider.value);
+    updateEdited();
   });
-  document.getElementById('mic-dn').addEventListener('click', function () {
-    if (!_restoringUndo) pushUndo();
-    const idx = parseInt(micSlider.value);
-    if (idx > 0) { micSlider.value = idx - 1; updateMicDisplay(); updateEdited(); }
+  // Label every third dilution. All steps remain available on the slider and select.
+  MIC_STEPS.forEach((value, index) => {
+    if (index % 3) return;
+    const mark = document.createElement('button');
+    mark.textContent = value;
+    mark.dataset.v = index;
+    mark.setAttribute('aria-label', value + ' mg/L');
+    mark.addEventListener('click', () => chooseMic(index));
+    document.getElementById('mic-btns').append(mark);
   });
+  initScales(pushUndo);
 
   // Loading dose toggle
   ldToggle.addEventListener('click', function () {
@@ -650,6 +662,9 @@ export function initControls() {
   // Undo hooks for sliders
   ['dose', 'int', 'inf', 'gfr', 'wt', 'ld', 'ldc', 'ldi', 'mic'].forEach(function (id) {
     const sl = document.getElementById(id);
+    sl.addEventListener('keydown', e => {
+      if (!e.repeat && /^(Arrow|Home|End|Page)/.test(e.key)) pushUndo();
+    });
     sl.addEventListener('mousedown', function () { if (!_restoringUndo) pushUndo(); });
     sl.addEventListener('touchstart', function () { if (!_restoringUndo) pushUndo(); }, { passive: true });
   });
@@ -692,11 +707,6 @@ export function initControls() {
     if (window.innerWidth > 768 && sidebar.classList.contains('drawer-open')) closeDrawer();
   }
   window.addEventListener('resize', function () { checkViewport(); if (chartRef.chart) chartRef.chart.resize(); });
-
-  // PK-below toggle
-  document.querySelector('.pk-below-toggle').addEventListener('click', function () {
-    this.setAttribute('aria-expanded', String(this.parentElement.classList.toggle('open')));
-  });
 
   targetSelect.addEventListener('change', () => {
     pushUndo({ ...getCurrentUIState(), targetContext: displayedSimulation.state.targetContext });
