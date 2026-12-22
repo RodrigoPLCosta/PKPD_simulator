@@ -92,11 +92,11 @@ export function calcAUC24(points, interval) {
 }
 
 /**
- * Calculate the percentage of a dosing interval where free concentration exceeds MIC (steady-state).
+ * Calculate the percentage of a dosing interval where free concentration exceeds MIC.
  * @param {Array<{x: number, y: number}>} freePoints - Free concentration points
  * @param {number} mic - MIC value (mg/L)
  * @param {number} interval - Dosing interval (hours)
- * @param {number} ssStart - Start time of the steady-state interval (hours)
+ * @param {number} ssStart - Start time of the evaluation interval (hours)
  * @returns {number} Percentage fT>MIC (0-100)
  */
 export function calcFtMIC(freePoints, mic, interval, ssStart) {
@@ -106,7 +106,7 @@ export function calcFtMIC(freePoints, mic, interval, ssStart) {
   for (let i = 0; i < freePoints.length; i++) {
     const p = freePoints[i];
     if (p.x >= ssStart && p.x < ssEnd) {
-      if (p.y >= mic) tAbove += dt;
+      if (p.y > mic) tAbove += dt;
     }
   }
   return interval > 0 ? Math.min(100, Math.round((tAbove / interval) * 100)) : 0;
@@ -114,7 +114,6 @@ export function calcFtMIC(freePoints, mic, interval, ssStart) {
 
 /**
  * Full simulation — builds dose schedule and computes concentration-time profile.
- * This is the main entry point replicating the original simulate() function exactly.
  * @param {number} dose - Maintenance dose (mg)
  * @param {number} intH - Dosing interval (hours)
  * @param {number} infMin - Infusion duration (minutes)
@@ -134,77 +133,71 @@ export function simulate(dose, intH, infMin, drug, gfr, micV, wt, ldose = 0, ldC
   const Vd = drug.vdkg * wt;
   const ff = 1 - drug.pb;
   const tInfH = Math.max(infMin / 60, 0.01);
-  const totalH = drugKey === 'teicoplanin' ? 168 : drugKey === 'fluconazole' ? 96 : drugKey === 'amphoB_lipo' ? 72 : 48;
-  const dt = totalH > 60 ? 0.25 : 0.05;
+  const defaultH = drugKey === 'teicoplanin' ? 168 : drugKey === 'fluconazole' ? 96 : drugKey === 'amphoB_lipo' ? 72 : 48;
+  if (!Number.isFinite(intH) || intH <= 0) throw new RangeError('Invalid dosing interval');
 
-  // Build dose schedule
   /** @type {ScheduleEntry[]} */
   const schedule = [];
-  let t_cursor = 0;
-  const nLd = ldose > 0 ? Math.max(ldCount, 1) : 0;
+  const nLd = ldose > 0 ? Math.max(0, Math.trunc(ldCount)) : 0;
   const ldInterval = ldInt || 12;
-
   for (let i = 0; i < nLd; i++) {
-    schedule.push({ t: t_cursor, d: ldose });
-    t_cursor += ldInterval;
+    schedule.push({ t: i * ldInterval, d: ldose });
   }
 
-  const lastLdTime = nLd > 0 ? schedule[schedule.length - 1].t : 0;
-  let maintStart = nLd > 0 ? lastLdTime + intH : 0;
-  while (maintStart < totalH) {
-    schedule.push({ t: maintStart, d: dose });
-    maintStart += intH;
+  // Keep partial cycles on the chart but evaluate only complete maintenance cycles.
+  const firstMaint = nLd ? (nLd - 1) * ldInterval + intH : 0;
+  const totalH = Math.max(defaultH, firstMaint + intH);
+  let ssStart = firstMaint;
+  for (let t = firstMaint; t < totalH; t += intH) {
+    schedule.push({ t, d: dose });
+    if (t + intH <= totalH) ssStart = t;
+  }
+  const cminTime = ssStart + intH;
+
+  function concentrationAt(t) {
+    let c = 0;
+    for (const entry of schedule) {
+      const elapsed = t - entry.t;
+      if (elapsed <= 0) break;
+      const infused = infusionPhase(Math.min(elapsed, tInfH), entry.d, tInfH, ke, Vd);
+      c += elapsed <= tInfH ? infused : postInfusionPhase(elapsed - tInfH, infused, ke);
+    }
+    return c;
   }
 
   /** @type {SimulationPoint[]} */
   const pts = [];
   /** @type {SimulationPoint[]} */
   const fpts = [];
-  let cmax = 0, cmin = Infinity;
-
-  let lastMaintStart = schedule.length > 0 ? schedule[schedule.length - 1].t : 0;
-  const maintDoses = schedule.filter(function (s) { return s.d === dose; });
-  if (maintDoses.length >= 2) lastMaintStart = maintDoses[maintDoses.length - 1].t;
-  else if (maintDoses.length === 1) lastMaintStart = maintDoses[0].t;
-  const ssStart = lastMaintStart;
-  const ssEnd = lastMaintStart + intH;
-  let tAboveSS = 0;
-
-  for (let t = 0; t <= totalH; t += dt) {
-    let c = 0;
-    for (let si = 0; si < schedule.length; si++) {
-      const el = t - schedule[si].t;
-      if (el < 0) continue;
-      const R0d = schedule[si].d / tInfH;
-      if (el <= tInfH) {
-        c += (R0d / (ke * Vd)) * (1 - Math.exp(-ke * el));
-      } else {
-        const cE = (R0d / (ke * Vd)) * (1 - Math.exp(-ke * tInfH));
-        c += cE * Math.exp(-ke * (el - tInfH));
-      }
-    }
-    const cf = c * ff;
-    const rx = Math.round(t * 100) / 100;
-    const ry = Math.round(c * 100) / 100;
-    pts.push({ x: rx, y: ry });
-    fpts.push({ x: rx, y: Math.round(cf * 100) / 100 });
-    if (c > cmax) cmax = c;
-    if (t >= ssStart && t < ssEnd && c < cmin) cmin = c;
-    if (t >= ssStart && t < ssEnd) { if (cf >= micV) tAboveSS += dt; }
+  let cmax = 0;
+  // Integer indices include the endpoint without cumulative floating-point drift.
+  const samplesPerHour = defaultH > 60 ? 4 : 20;
+  const steps = Math.ceil(totalH * samplesPerHour);
+  for (let i = 0; i <= steps; i++) {
+    const x = Math.min(i / samplesPerHour, totalH);
+    const c = concentrationAt(x);
+    pts.push({ x, y: Math.round(c * 100) / 100 });
+    fpts.push({ x, y: c * ff });
+    cmax = Math.max(cmax, c);
   }
 
+  const cmin = concentrationAt(cminTime);
   const auc24 = calcAUC24(pts, intH);
-  const pctSS = intH > 0 ? Math.min(100, Math.round((tAboveSS / intH) * 100)) : 0;
+  // At equilibrium, AUC per cycle = maintenance dose / clearance.
+  const aucSS24 = (dose / (ke * Vd)) * (24 / intH);
   return {
     pts, fpts,
     cmax: Math.round(cmax * 10) / 10,
     cmin: Math.round(cmin * 10) / 10,
-    pctMIC: pctSS,
-    auc24: Math.round(auc24),
+    cminTime,
+    pctMIC: calcFtMIC(fpts, micV, intH, ssStart),
+    auc24,
+    aucSS24: Math.round(aucSS24 * 100) / 100,
     aucMic: micV > 0 ? Math.round(auc24 / micV) : 0,
     adjHL: Math.round(ah * 10) / 10,
     totalH,
     cmaxMic: micV > 0 ? Math.round((cmax * ff) / micV * 10) / 10 : 0,
+    cmaxTotalMic: micV > 0 ? Math.round(cmax / micV * 10) / 10 : 0,
     intH, ssStart, schedule
   };
 }

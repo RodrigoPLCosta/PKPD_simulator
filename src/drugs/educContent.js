@@ -33,7 +33,7 @@ _auc: {
   ref: 'Ambrose PG et al. Pharmacokinetics-pharmacodynamics of antimicrobial therapy. Clin Infect Dis 2007;44:79-86.'
 },
 vancomycin: {
-  extra: '<p class="edu-tip"><strong>Vancomicina — alvo AUC/MIC 400-600 (IDSA/ASHP 2020):</strong> o guideline de 2020 abandonou o vale (15-20 mg/L) como alvo primário, pois o vale é apenas um surrogate impreciso da AUC. AUC/MIC 400-600 otimiza eficácia contra MRSA enquanto minimiza nefrotoxicidade (risco aumenta >600). Cálculo por Bayesian software (ex: PrecisePK, DoseMeRx) é recomendado sobre equações de 1ª ordem.</p><p><strong>Na prática:</strong> com MIC=1, AUC 400-600 mg·h/L. Com MIC=2, AUC necessária de 800-1200 — difícil atingir sem toxicidade, questionando eficácia da vancomicina para MRSA com MIC≥2.</p>'
+  extra: '<p class="edu-tip"><strong>Vancomicina:</strong> para infecções graves por MRSA, o consenso ASHP/IDSA de 2020 descreve a faixa de AUC₂₄/MIC de 400 a 600 assumindo MIC de 1 mg/L. Alterar a MIC muda a razão, mas a exposição permanece a mesma. O alerta de exposição elevada usa a AUC₂₄ absoluta acima de 600 mg·h/L.</p>'
 },
 linezolid: {
   extra: '<p class="edu-tip"><strong>Linezolida — alvo AUC/MIC ≥80-120:</strong> a linezolida é bacteriostática contra a maioria dos Gram-positivos (incluindo MRSA e VRE). A AUC/MIC é o melhor preditor de sucesso clínico. Risco de trombocitopenia e neuropatia periférica aumenta com exposição prolongada (>14 dias) e AUC elevada.</p>'
@@ -61,8 +61,8 @@ voriconazole: {
 },
 // ── CONCENTRATION-DEPENDENT ──
 _cmax: {
-  title: 'fCmax/MIC',
-  why: '<p>Os antimicrobianos <strong>concentração-dependentes</strong> matam bactérias mais rapidamente quanto maior o pico de concentração em relação ao MIC. Acima de um limiar (geralmente Cmax/MIC ≥8-10), a velocidade de killing bactericida é máxima. Além disso, picos elevados produzem um <strong>efeito pós-antibiótico (EPA)</strong> prolongado — supressão do crescimento bacteriano mesmo após a concentração cair abaixo do MIC.</p><p><strong>Implicação prática:</strong> a melhor estratégia é administrar toda a dose diária de uma vez ("once-daily dosing" — ODD) para maximizar o pico, em vez de dividir em múltiplas doses menores.</p>',
+  title: 'Cmax/MIC',
+  why: '<p>A razão entre o pico de concentração e a MIC depende da fração usada. O simulador mostra o pico livre (fCmax) para os aminoglicosídeos e o pico total (Cmax) para os demais fármacos deste grupo.</p>',
   ref: 'Moore RD et al. Clinical response to aminoglycoside therapy: importance of peak concentration to MIC ratio. J Infect Dis 1987;155:93-99. · Barclay ML et al. AAC 1999.'
 },
 amikacin: {

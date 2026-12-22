@@ -13,10 +13,14 @@
  * @returns {UIState}
  */
 export function applyScenarioPatch(baseState, patch) {
+  const { ldMgKg, doseMgKg, ...fixed } = patch;
   const nextState = {
     ...baseState,
-    ...patch
+    ...fixed
   };
+
+  if (ldMgKg !== undefined) nextState.ld = ldMgKg * baseState.wt;
+  if (doseMgKg !== undefined) nextState.dose = doseMgKg * baseState.wt;
 
   if (typeof patch.ld === 'number') {
     nextState.ldOpen = patch.ld > 0 || nextState.ldc > 0;

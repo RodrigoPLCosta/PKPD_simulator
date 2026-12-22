@@ -40,17 +40,17 @@ export const D = /** @type {Record<string, Drug>} */ ({
 export const SCENARIOS = [
   { l: 'Mero IE 3h', d: 'meropenem', p: { inf: 180 }, desc: 'Meropenem infusão estendida 3h' },
   { l: 'Mero IC-like q8h', d: 'meropenem', p: { inf: 480, int: 8 }, desc: 'Meropenem com infusão contínua-like ao longo do intervalo de 8h' },
-  { l: 'Vanco ataque', d: 'vancomycin', p: { ld: 2000, dose: 1000, int: 12 }, desc: 'Vancomicina 2g de ataque + 1g q12h (25-30mg/kg)' },
+  { l: 'Vanco ataque', d: 'vancomycin', p: { ld: 2000, ldc: 1, dose: 1000, int: 12 }, desc: 'Vancomicina 2g de ataque + 1g q12h' },
   { l: 'Pipe/Tazo IE', d: 'piptazo', p: { inf: 240 }, desc: 'Piperacilina-tazobactam infusão estendida 4h' },
   { l: 'Amika ODD', d: 'amikacin', p: { dose: 1500, int: 24 }, desc: 'Amicacina 1500mg q24h em dose única diária' },
   { l: 'Sepse + ARC', d: 'meropenem', p: { gfr: 160, dose: 2000, inf: 180 }, desc: 'Sepse com ARC: meropenem 2g IE 3h' },
   { l: 'DRC G4', d: 'vancomycin', p: { gfr: 20, dose: 1000, int: 24 }, desc: 'Vancomicina 1g q24h em DRC estágio 4' },
-  { l: 'Teico loading', d: 'teicoplanin', p: { ld: 840, ldc: 5, ldi: 12, dose: 400, int: 24 }, desc: 'Teicoplanina 12mg/kg q12h × 5 doses + 6mg/kg q24h (Hanai 2022)' },
-  { l: 'PoliB loading', d: 'polymyxinB', p: { ld: 175, ldc: 1, ldi: 12, dose: 100, int: 12, inf: 60 }, desc: 'Polimixina B loading 2-2.5mg/kg + 1.25mg/kg q12h em 1h (Tsuji, Pharmacotherapy 2019)' },
+  { l: 'Teico loading', d: 'teicoplanin', p: { ldMgKg: 12, ldc: 5, ldi: 12, doseMgKg: 6, int: 24 }, desc: 'Teicoplanina 12mg/kg q12h × 5 doses + 6mg/kg q24h (Hanai 2022)' },
+  { l: 'PoliB loading', d: 'polymyxinB', p: { ldMgKg: 2.5, ldc: 1, ldi: 12, doseMgKg: 1.25, int: 12, inf: 60 }, desc: 'Polimixina B loading 2.5mg/kg + 1.25mg/kg q12h em 1h (Tsuji, Pharmacotherapy 2019)' },
   { l: 'Levo 750 q24h', d: 'levofloxacin', p: { dose: 750, int: 24, inf: 60 }, desc: 'Levofloxacino 750mg q24h em 1h — dose alta padrão' },
   { l: 'Cipro Pseudo', d: 'ciprofloxacin', p: { dose: 400, int: 8, inf: 60 }, desc: 'Ciprofloxacino 400mg q8h em 1h para Pseudomonas' },
   { l: 'Fluco 800 D1', d: 'fluconazole', p: { ld: 800, ldc: 1, ldi: 24, dose: 400, int: 24 }, desc: 'Fluconazol 800mg D1 + 400mg q24h (candidemia)' },
-  { l: 'Vori loading', d: 'voriconazole', p: { ld: 420, ldc: 2, ldi: 12, dose: 280, int: 12 }, desc: 'Voriconazol 6mg/kg q12h D1 + 4mg/kg q12h' }
+  { l: 'Vori loading', d: 'voriconazole', p: { ldMgKg: 6, ldc: 2, ldi: 12, doseMgKg: 4, int: 12 }, desc: 'Voriconazol 6mg/kg q12h D1 + 4mg/kg q12h' }
 ];
 
 export const ADV = {
@@ -105,7 +105,7 @@ export const ADV = {
     advRef: 'Marik, Drug Saf 1998; Nauta, Clin Pharmacol Ther 1974.'
   },
   vancomycin: {
-    adv: '<b>Efeitos adversos:</b> <span style="color:var(--rd)">Nefrotoxicidade (5-25%)</span> — correlaciona-se com AUC/MIC >600, vale >20 mg/L e uso concomitante com pipe/tazo ou aminoglicosídeos. Síndrome do Homem Vermelho (infusão rápida <60min — libera histamina, não é alergia). Ototoxicidade rara. Neutropenia em uso >14 dias (2%). Trombocitopenia imunomediada.',
+    adv: '<b>Efeitos adversos:</b> <span style="color:var(--rd)">Nefrotoxicidade (5-25%)</span> — correlaciona-se com AUC₂₄ >600 mg·h/L, vale >20 mg/L e uso concomitante com pipe/tazo ou aminoglicosídeos. Síndrome do Homem Vermelho (infusão rápida <60min — libera histamina, não é alergia). Ototoxicidade rara. Neutropenia em uso >14 dias (2%). Trombocitopenia imunomediada.',
     model: '<b>Limitações do modelo:</b> <span style="color:var(--rd)">Vancomicina é BICOMPARTIMENTAL</span> — o modelo monocompartimental superestima o Cmax pós-infusão em 30-50% (fase α de distribuição ~1h). O vale e a AUC são mais confiáveis que o Cmax neste simulador. Para cálculos precisos de AUC, prefira software Bayesiano (PrecisePK, DoseMeRx).',
     advRef: 'Rybak, Am J Health-Syst Pharm 2020; Lodise, Clin Infect Dis 2009; Luther, Clin Infect Dis 2018.'
   },

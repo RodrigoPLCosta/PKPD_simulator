@@ -11,33 +11,8 @@
 
 import EDU from '../drugs/educContent.js';
 import { ADV } from '../drugs/index.js';
-import { UNCERTAINTY_DRUGS, getAlerts } from '../engine/pkpdTargets.js';
-import { aucStatus, cmaxStatus, renderStatusBadge, tmicStatus, troughStatus } from './metricCards.js';
+import { UNCERTAINTY_DRUGS, getAlerts, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
 import { icon } from './icons.js';
-
-/**
- * Compute the primary-metric status (mirrors metricCards helpers but also
- * exposes the rendered metric label for the summary card).
- * @param {string} sel
- * @param {object} drug
- * @param {object} r
- */
-function primaryMetricSummary(sel, drug, r) {
-  if (drug.tt === 'tmic') {
-    return { label: 'fT&gt;MIC = <b>' + r.pctMIC + '%</b>', status: tmicStatus(r.pctMIC) };
-  }
-  if (drug.tt === 'auc') {
-    return { label: 'AUC<sub>24</sub>/MIC = <b>' + r.aucMic + '</b>', status: aucStatus(sel, r) };
-  }
-  if (drug.tt === 'trough') {
-    const status = troughStatus(sel, r) || { level: 'ok', text: '—' };
-    return { label: 'Vale = <b>' + r.cmin + ' mg/L</b>', status };
-  }
-  if (drug.tt === 'cmax') {
-    return { label: 'fC<sub>max</sub>/MIC = <b>' + r.cmaxMic + '</b>', status: cmaxStatus(r) };
-  }
-  return { label: '—', status: { level: 'ok', text: '—' } };
-}
 
 /**
  * Strip the leading bold "label" (e.g. "<b>Limitações do modelo:</b>") from
@@ -58,14 +33,14 @@ export function updateClinicalCards(sel, drug, r, gfr) {
   const dynamicAlerts = alerts.ms.slice(adv ? 3 : 0);
 
   // 1. Status PK/PD card
-  const summary = primaryMetricSummary(sel, drug, r);
+  const summary = primaryMetric(sel, drug, r);
   const statusEl = document.getElementById('info-status');
   if (statusEl) {
     statusEl.setAttribute('data-level', summary.status.level);
     const titleEl = statusEl.querySelector('.info-card-title');
     const textEl = statusEl.querySelector('.info-card-text');
     if (titleEl) titleEl.textContent = 'Status PK/PD';
-    if (textEl) textEl.innerHTML = summary.label + '<span class="info-pill ' + summary.status.level + '">' + summary.status.text + '</span>';
+    if (textEl) textEl.innerHTML = summary.label + ' = <b>' + formatMetricValue(summary) + '</b><span class="info-pill ' + summary.status.level + '">' + summary.status.text + '</span>';
   }
 
   // 2. Alerta clínico card
@@ -75,7 +50,7 @@ export function updateClinicalCards(sel, drug, r, gfr) {
     let text = 'Sem alertas adicionais para os parâmetros atuais.';
     if (dynamicAlerts.length > 0) {
       level = alerts.lv === 'danger' ? 'danger' : 'warn';
-      text = stripLeadingLabel(dynamicAlerts[0]).replace(/<b>|<\/b>/g, '');
+      text = dynamicAlerts[0].replace(/<b>|<\/b>/g, '');
     }
     alertEl.setAttribute('data-level', level);
     const titleEl = alertEl.querySelector('.info-card-title');
