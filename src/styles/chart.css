@@ -10,25 +10,27 @@
   font-size: var(--caption);
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
-.cv-select-wrap { position: relative; border-radius: 6px }
-.cv-select {
-  appearance: none;
-  padding: var(--s2) var(--s8) var(--s2) var(--s3);
-  font-weight: 500;
-  font-size: var(--body);
-  line-height: 1.5;
-}
-.cv-chev { position: absolute; right: var(--s2); pointer-events: none }
-#target-control .cv-select-wrap {
+.cv-select-wrap {
+  position: relative;
+  border-radius: 6px;
   min-width: 0;
   min-height: 39px;
   gap: var(--s1);
   font-size: var(--caption);
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
-#target-control .cv-select-wrap:is(:hover, :focus-within) { color: var(--accent) }
-#target-control .cv-chev { position: static; flex: none }
-#target-control .cv-chev svg { width: 16px; height: 16px }
+.cv-select-wrap:is(:hover, :focus-within) { color: var(--accent) }
+#chart-view {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0 calc(var(--s4) + var(--s1)) 0 0;
+  font: inherit;
+  outline: none;
+}
+.cv-chev { flex: none; pointer-events: none }
+#chart-view + .cv-chev { position: absolute; right: 0 }
+.cv-chev svg { width: 16px; height: 16px }
 #target-context { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100% }
 #model-note:not(:empty), .clg, .cmp-bar:has(.tag-saved:not([hidden])) { margin-top: var(--s2) }
 .clg { flex-wrap: wrap; gap: var(--s1) var(--s4) }

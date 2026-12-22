@@ -293,7 +293,6 @@ function selectDrug(k) {
   document.getElementById('panel-scenarios').hidden = !hasScenarios;
   document.getElementById('ch-t').textContent = d.l;
   document.getElementById('ch-s').textContent = d.cat;
-  document.getElementById('std-ref').innerHTML = '<b>Exemplo</b> · ' + d.std.replace(/^Exemplo (de )?/i, '');
   document.querySelectorAll('#dg .db').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.k === k));
   });
