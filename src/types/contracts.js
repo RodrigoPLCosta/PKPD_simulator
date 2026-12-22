@@ -178,10 +178,7 @@
  * @property {string} tooltipTitle
  * @property {string} tooltipBody
  * @property {string} tooltipBorder
- * @property {string} narrativeSurface
- * @property {string} warningSurface
- * @property {string} warningOutline
- * @property {string} warningText
+ * @property {string} accent
  * @property {string} success
  * @property {string} warning
  * @property {string} error

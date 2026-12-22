@@ -1,43 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { readCssFixture } from './helpers/renderApp.js';
 
-function getBlock(css, selector) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = css.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'i'));
-  return match ? match[1] : '';
-}
+const tokens = readCssFixture('src/styles/tokens.css');
+const styles = ['base', 'chart', 'controls'].map(name => readCssFixture('src/styles/' + name + '.css')).join('\n');
 
-describe('MD3 tokens', () => {
-  it('defines the required color tokens in dark and light themes', () => {
-    const css = readCssFixture('src/styles/tokens.css');
-    const darkBlock = getBlock(css, ':root');
-    const lightBlock = getBlock(css, 'body[data-theme="light"]');
-    const required = [
-      '--md-sys-color-primary',
-      '--md-sys-color-secondary',
-      '--md-sys-color-tertiary',
-      '--md-sys-color-error',
-      '--md-sys-color-outline',
-      '--md-sys-color-surface',
-      '--md-sys-color-surface-dim',
-      '--md-sys-color-surface-bright',
-      '--md-sys-color-surface-container-lowest',
-      '--md-sys-color-surface-container-low',
-      '--md-sys-color-surface-container',
-      '--md-sys-color-surface-container-high',
-      '--md-sys-color-surface-container-highest',
-      '--md-sys-color-on-primary',
-      '--md-sys-color-on-secondary',
-      '--md-sys-color-on-tertiary',
-      '--md-sys-color-on-error',
-      '--md-sys-color-on-surface'
-    ];
+it('shares five colors between the shell and the canvas in both themes', () => {
+  for (const block of tokens.split('}').filter(s => s.trim())) {
+    const colors = [...block.matchAll(/--(\w+): (#[\da-f]{6});/g)];
+    expect(colors.map(match => match[1])).toEqual(['paper', 'ink', 'accent', 'success', 'alert']);
+  }
+  expect(styles).not.toMatch(/#[\da-f]{3,8}\b|(?:rgb|hsl)a?\(|gradient\(/i);
+  expect(tokens).not.toContain('gradient(');
+});
 
-    expect(darkBlock).not.toBe('');
-    expect(lightBlock).not.toBe('');
-    required.forEach((token) => {
-      expect(darkBlock).toContain(token);
-      expect(lightBlock).toContain(token);
-    });
-  });
+it('restricts margins, padding and gaps to the spacing scale', () => {
+  expect([...tokens.matchAll(/--s\d+: (\d+)px/g)].map(m => Number(m[1]))).toEqual([4, 8, 12, 16, 24, 32]);
+  expect(styles).not.toMatch(/\b(?:gap|margin|padding)(?:-[\w-]+)?:[^;}]*\dpx/);
 });

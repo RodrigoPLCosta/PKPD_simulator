@@ -6,7 +6,6 @@
 
 /* ── Styles ── */
 import './styles/tokens.css';
-import './styles/theme.css';
 import './styles/base.css';
 import './styles/chart.css';
 import './styles/controls.css';

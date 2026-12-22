@@ -16,6 +16,8 @@ describe('theme contract', () => {
 
     const darkTokens = themeModule.readThemeTokens();
     expect(darkTokens.gridColor).not.toBe(lightTokens.gridColor);
+    expect(chart.data.datasets.find(ds => ds.label === 'Total').borderColor).toBe(darkTokens.accent);
+    expect(chart.data.datasets.find(ds => ds.label === 'MIC').borderColor).toBe(darkTokens.error);
     expect(chart.options.scales.x.grid.color).toBe(darkTokens.gridColor);
     expect(chart.options.plugins.tooltip.backgroundColor).toBe(darkTokens.tooltipBackground);
     expect(document.querySelector('meta[name="theme-color"]').content).toBe(darkTokens.themeColor);

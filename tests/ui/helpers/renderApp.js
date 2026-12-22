@@ -27,6 +27,9 @@ export async function renderApp(options = {}) {
   vi.resetModules();
 
   document.head.innerHTML = stripScripts(getSection('head'));
+  const theme = document.createElement('style');
+  theme.textContent = readCssFixture('src/styles/tokens.css');
+  document.head.append(theme);
   document.body.innerHTML = stripScripts(getSection('body'));
   document.body.className = '';
   document.body.removeAttribute('data-theme');

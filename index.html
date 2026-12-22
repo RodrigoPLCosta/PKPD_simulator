@@ -2,48 +2,32 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Simulador PK/PD de Antimicrobianos</title>
 <meta name="description" content="Simulador farmacocinético interativo de antimicrobianos hospitalares com 23 drogas de 11 classes, ajuste renal, cenários clínicos e comparação de regimes.">
-<meta name="theme-color" content="#f0f3fa">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PK/PD Sim">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Google Fonts CSS is dynamically generated; SRI cannot be pinned. crossorigin ensures CORS compliance. -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" crossorigin="anonymous">
 </head>
 <body>
 <header class="hd">
-  <div class="hd-brand">
-    <span class="hd-logo" id="hd-logo" aria-hidden="true"></span>
-    <div class="hd-titles">
-      <div class="hd-titlebar">
-        <h1>Simulador PK/PD</h1>
-        <span class="tg">v1.9</span>
-      </div>
-      <span class="sub">Farmacocinética de antimicrobianos hospitalares</span>
-    </div>
-  </div>
-  <div class="tb" role="toolbar" aria-label="Ações">
-    <button class="tb-btn" id="btn-undo" title="Desfazer última alteração (Ctrl+Z)" disabled>
+  <h1 aria-label="Simulador PK/PD"><span>Simulador </span>PK/PD</h1>
+  <button class="fab-params" id="fab-params" aria-expanded="false" aria-controls="sidebar">Parâmetros</button>
+  <div class="tb" role="group" aria-label="Ações">
+    <button class="tb-btn" id="btn-undo" aria-label="Desfazer" title="Desfazer última alteração (Ctrl+Z)" disabled>
       <span class="lbl">Desfazer</span>
     </button>
-    <button class="tb-btn" id="btn-snap" title="Salvar a curva atual como referência">
+    <button class="tb-btn" id="btn-snap" aria-label="Salvar curva" title="Salvar a curva atual como referência">
       <span class="lbl">Salvar curva</span>
     </button>
-    <button class="tb-btn" id="btn-clear" title="Remover curva de comparação" style="display:none">
+    <button class="tb-btn" id="btn-clear" aria-label="Limpar comparação" title="Remover curva de comparação" style="display:none">
       <span class="lbl">Limpar comparação</span>
     </button>
     <div class="tb-theme" role="group" aria-label="Tema">
-      <span class="tb-theme-label">
-        <span class="tb-theme-icon" id="tb-theme-icon" aria-hidden="true"></span>
-        Tema
-      </span>
       <button class="tb-theme-opt" id="btn-theme-light" data-theme-value="light" title="Tema claro" aria-pressed="true"></button>
       <button class="tb-theme-opt" id="btn-theme-dark" data-theme-value="dark" title="Tema escuro" aria-pressed="false"></button>
     </div>
@@ -51,43 +35,42 @@
 </header>
 <div class="ly">
 <div class="sb-overlay" id="sb-overlay"></div>
-<div class="sb" id="sidebar">
+<aside class="sb" id="sidebar" aria-label="Parâmetros">
   <div class="panel-section">
-    <div class="st"><span class="st-icon" data-ic="pill"></span>Antimicrobiano</div>
-    <button id="btn-select-drug" class="drug-card open" aria-expanded="true">
-      <span class="drug-card-icon" data-ic="shield"></span>
+    <h2 class="st">Antimicrobiano</h2>
+    <button id="btn-select-drug" class="drug-card" aria-expanded="false" aria-controls="drug-selection-content">
       <span class="drug-card-info">
         <span class="drug-card-name" id="selected-drug-name">Meropenem</span>
         <span class="drug-card-cat" id="selected-drug-cat">Carbapenem</span>
       </span>
       <span class="drug-card-chev" data-ic="chevronDown"></span>
     </button>
-    <div id="drug-selection-content" style="margin-top:10px;">
+    <div id="drug-selection-content" hidden>
       <div class="drug-search-wrap">
         <span class="drug-search-icon" data-ic="search"></span>
-        <input id="drug-search" class="drug-search" type="search" placeholder="Buscar antimicrobiano" autocomplete="off">
+        <input id="drug-search" class="drug-search" type="search" aria-label="Buscar antimicrobiano" placeholder="Buscar" autocomplete="off">
       </div>
-      <div class="ct" id="class-tabs"></div>
+      <select id="class-tabs" aria-label="Filtrar por classe"></select>
       <div class="dg" id="dg"></div>
+      <div id="empty-search" role="status" hidden>Nenhum antimicrobiano encontrado.</div>
     </div>
     <div class="std-ref" id="std-ref"></div>
   </div>
   <div class="panel-section" id="panel-scenarios">
-    <div class="st"><span class="st-icon" data-ic="flask"></span>Cenários clínicos</div>
+    <h2 class="st">Cenários clínicos</h2>
     <div class="sc-row" id="scenarios"></div>
   </div>
   <div class="panel-section">
-    <div class="st"><span class="st-icon" data-ic="user"></span>Paciente</div>
+    <h2 class="st">Paciente</h2>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="weight"></span>Peso</span><input class="ci" type="number" id="wt-n" min="30" max="200" step="1" value="70"><span class="cu">kg</span></div>
-      <input type="range" min="30" max="200" step="1" value="70" id="wt">
+      <div class="ch"><span class="cl">Peso</span><input class="ci" type="number" id="wt-n" aria-label="Peso em kg" min="30" max="200" step="1" value="70"><span class="cu">kg</span></div>
+      <input type="range" min="30" max="200" step="1" value="70" id="wt" aria-label="Peso em kg">
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="kidney"></span>Função renal <small>(modelo)</small></span><input class="ci" type="number" aria-label="Função renal simulada em mL/min, referência de 120" id="gfr-n" min="5" max="250" step="1" value="120"><span class="cu">mL/min</span></div>
+      <div class="ch"><span class="cl">Função renal <small>(modelo)</small></span><input class="ci" type="number" aria-label="Função renal simulada em mL/min, referência de 120" id="gfr-n" min="5" max="250" step="1" value="120"><span class="cu">mL/min</span></div>
       <input type="range" min="5" max="250" step="1" value="120" id="gfr" aria-label="Função renal simulada em mL/min">
     </div>
     <div class="renal-pill" id="renal-pill">
-      <span class="renal-icon" data-ic="kidney"></span>
       <div class="renal-body">
         <span class="renal-status" id="gfr-b">Normal</span>
         <span class="renal-desc" id="renal-rec">Sem ajuste de dose recomendado</span>
@@ -95,129 +78,57 @@
     </div>
   </div>
   <div class="panel-section">
-    <div class="st"><span class="st-icon" data-ic="syringe"></span>Dosagem</div>
+    <h2 class="st">Dosagem</h2>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="pill"></span>Dose manutenção <span class="mgkg-badge" id="mgkg-badge"></span></span><input class="ci" type="number" id="dose-n" min="50" max="6000" step="50" value="1000"><span class="cu">mg</span></div>
-      <input type="range" min="100" max="6000" step="50" value="1000" id="dose">
+      <div class="ch"><span class="cl">Manutenção <span class="mgkg-badge" id="mgkg-badge"></span></span><input class="ci" type="number" id="dose-n" aria-label="Dose de manutenção em mg" min="50" max="6000" step="50" value="1000"><span class="cu">mg</span></div>
+      <input type="range" min="100" max="6000" step="50" value="1000" id="dose" aria-label="Dose de manutenção em mg">
       <div class="dose-btns" id="dose-btns"></div>
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="clock"></span>Intervalo</span><input class="ci" type="number" id="int-n" min="4" max="48" step="1" value="8"><span class="cu">h</span></div>
-      <input type="range" min="4" max="48" step="1" value="8" id="int" style="display:none">
+      <div class="ch"><span class="cl">Intervalo</span><input class="ci" type="number" id="int-n" aria-label="Intervalo em horas" min="4" max="48" step="1" value="8"><span class="cu">h</span></div>
+      <input type="range" min="4" max="48" step="1" value="8" id="int" aria-label="Intervalo em horas" style="display:none">
       <div class="int-btns" id="int-btns"></div>
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="drop"></span>Infusão</span><input class="ci" type="number" id="inf-n" min="1" max="2880" step="1" value="30"><span class="cu">min</span></div>
-      <input type="range" min="1" max="2880" step="1" value="30" id="inf" style="display:none">
+      <div class="ch"><span class="cl">Infusão</span><input class="ci" type="number" id="inf-n" aria-label="Infusão em minutos" min="1" max="2880" step="1" value="30"><span class="cu">min</span></div>
+      <input type="range" min="1" max="2880" step="1" value="30" id="inf" aria-label="Infusão em minutos" style="display:none">
       <div class="inf-btns" id="inf-btns"></div>
     </div>
     <div class="ld-section">
-      <button class="ld-toggle" id="ld-toggle" type="button" aria-expanded="false">
+      <button class="ld-toggle" id="ld-toggle" aria-controls="ld-content" type="button" aria-expanded="false">
         <span class="ld-arrow" data-ic="chevronRight"></span>
         <span class="ld-label">Dose de ataque</span>
-        <span class="ld-hint">(opcional)</span>
       </button>
       <div class="ld-content" id="ld-content" style="display:none">
         <div class="cr">
-          <div class="ch"><span class="cl">Dose de ataque</span><input class="ci" type="number" id="ld-n" min="0" max="6000" step="50" value="0"><span class="cu">mg</span></div>
-          <input type="range" min="0" max="6000" step="50" value="0" id="ld">
+          <div class="ch"><span class="cl">Dose de ataque</span><input class="ci" type="number" id="ld-n" aria-label="Dose de ataque em mg" min="0" max="6000" step="50" value="0"><span class="cu">mg</span></div>
+          <input type="range" min="0" max="6000" step="50" value="0" id="ld" aria-label="Dose de ataque em mg">
         </div>
         <div class="cr">
-          <div class="ch"><span class="cl">Nº doses ataque</span><input class="ci" type="number" id="ldc-n" min="0" max="10" step="1" value="0"><span class="cu">doses</span></div>
-          <input type="range" min="0" max="10" step="1" value="0" id="ldc">
+          <div class="ch"><span class="cl">Número de doses</span><input class="ci" type="number" id="ldc-n" aria-label="Número de doses de ataque" min="0" max="10" step="1" value="0"><span class="cu">doses</span></div>
+          <input type="range" min="0" max="10" step="1" value="0" id="ldc" aria-label="Número de doses de ataque">
         </div>
         <div class="cr">
-          <div class="ch"><span class="cl">Intervalo ataque</span><input class="ci" type="number" id="ldi-n" min="4" max="24" step="1" value="12"><span class="cu">h</span></div>
-          <input type="range" min="4" max="24" step="1" value="12" id="ldi">
+          <div class="ch"><span class="cl">Intervalo</span><input class="ci" type="number" id="ldi-n" aria-label="Intervalo de ataque em horas" min="4" max="24" step="1" value="12"><span class="cu">h</span></div>
+          <input type="range" min="4" max="24" step="1" value="12" id="ldi" aria-label="Intervalo de ataque em horas">
         </div>
       </div>
     </div>
   </div>
   <div class="panel-section">
-    <div class="st"><span class="st-icon" data-ic="target"></span>MIC</div>
     <div class="cr cr-mic">
       <div class="ch">
-        <span class="cl">Concentração inibitória</span>
+        <span class="cl">MIC</span>
         <button id="mic-dn" class="mic-step" type="button" aria-label="Diminuir MIC" data-ic="minus"></button>
-        <input class="ci ci-mic" type="text" id="mic-n" value="2" readonly>
+        <input class="ci ci-mic" type="text" id="mic-n" aria-label="MIC em mg/L" value="2" readonly>
         <button id="mic-up" class="mic-step" type="button" aria-label="Aumentar MIC" data-ic="plus"></button>
         <span class="cu">mg/L</span>
       </div>
-      <input type="range" min="0" max="12" step="1" value="5" id="mic">
+      <input type="range" min="0" max="12" step="1" value="5" id="mic" aria-label="MIC em mg/L">
     </div>
   </div>
-</div>
-<div class="ct-a">
-  <div class="ms" id="ms">
-    <div class="mc" id="mc-class" data-metric="class">
-      <div class="mc-head"><span class="ml">Classe PK/PD</span><span class="mc-info" aria-hidden="true"></span><span class="mc-icon" aria-hidden="true"></span></div>
-      <div class="mv" id="m-class">—</div>
-      <div class="msb" id="m-class-s">Beta-lactâmico</div>
-      <div class="tip">Classificação farmacodinâmica do antimicrobiano: define qual parâmetro PK/PD melhor prediz eficácia clínica.</div>
-    </div>
-    <div class="mc" id="mc-cmax" data-metric="cmax">
-      <div class="mc-head"><span class="ml">C<sub>max</sub></span><span class="mc-icon" aria-hidden="true"></span></div>
-      <div class="mv" id="m-cmax">—</div>
-      <div class="tip">Pico de concentração sérica total durante a simulação, incluindo o ataque.</div>
-    </div>
-    <div class="mc" id="mc-cmin" data-metric="cmin">
-      <div class="mc-head"><span class="ml">C<sub>min</sub> (vale)</span><span class="mc-icon" aria-hidden="true"></span></div>
-      <div class="mv" id="m-cmin">—</div>
-      <div class="msb" id="m-cmin-s"></div>
-      <div class="tip">Concentração imediatamente antes da próxima dose, no fim do último intervalo completo de manutenção simulado. O equilíbrio pode ainda não ter sido atingido.</div>
-    </div>
-    <div class="mc" id="mc-tmic" data-metric="tmic">
-      <div class="mc-head"><span class="ml">fT &gt; MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
-      <div class="mv" id="m-tmic">—</div>
-      <div class="msb" id="m-tmic-s"></div>
-      <div class="tip">Fração do último intervalo completo de manutenção em que a concentração <b>livre</b> permanece acima da MIC.</div>
-    </div>
-    <div class="mc" id="mc-auc" data-metric="auc">
-      <div class="mc-head"><span class="ml">AUC<sub>24</sub>/MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
-      <div class="mv" id="m-aucmic">—</div>
-      <div class="msb" id="m-auc-s"></div>
-      <div class="tip"></div>
-    </div>
-    <div class="mc" id="mc-cmaxmic" data-metric="cmaxmic">
-      <div class="mc-head"><span class="ml">C<sub>max</sub>/MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
-      <div class="mv" id="m-cmaxmic">—</div>
-      <div class="msb" id="m-cmaxmic-s"></div>
-      <div class="tip"></div>
-    </div>
-  </div>
-  <div class="info-cards" id="info-cards">
-    <div class="info-card" id="info-status" aria-live="polite" data-card="status" data-level="ok">
-      <span class="info-card-icon" aria-hidden="true"></span>
-      <div class="info-card-body">
-        <div class="info-card-title">Status PK/PD</div>
-        <div class="info-card-text">—</div>
-      </div>
-    </div>
-    <div class="info-card" id="info-alert" data-card="alert" data-level="info">
-      <span class="info-card-icon" aria-hidden="true"></span>
-      <div class="info-card-body">
-        <div class="info-card-title">Exposição simulada</div>
-        <div class="info-card-text">—</div>
-      </div>
-    </div>
-    <div class="info-card" id="info-model" data-card="model" data-level="info">
-      <span class="info-card-icon" aria-hidden="true"></span>
-      <div class="info-card-body">
-        <div class="info-card-title">Modelo</div>
-        <div class="info-card-text">—</div>
-      </div>
-    </div>
-  </div>
-  <div class="tabs" id="tabs">
-    <div class="tabs-bar" id="tabs-bar" role="tablist">
-      <button class="tab on" type="button" role="tab" data-tab="interp" aria-selected="true">Interpretação PK/PD</button>
-      <button class="tab" type="button" role="tab" data-tab="limits" aria-selected="false">Limitações</button>
-      <button class="tab" type="button" role="tab" data-tab="refs" aria-selected="false">Referências</button>
-    </div>
-    <div class="tab-pane on" data-pane="interp" id="tab-interp" role="tabpanel"></div>
-    <div class="tab-pane" data-pane="limits" id="tab-limits" role="tabpanel"></div>
-    <div class="tab-pane" data-pane="refs" id="tab-refs" role="tabpanel"></div>
-  </div>
+</aside>
+<main class="ct-a">
   <div class="cp">
     <div class="ctp">
       <div class="ch-title">
@@ -225,8 +136,9 @@
         <span class="cdc" id="ch-s">Carbapenem</span>
       </div>
       <div id="target-control" class="cv-window" hidden>
-        <label for="target-context" class="cv-label">Referência</label>
+        <label for="target-context" class="cv-label sr-only">Referência</label>
         <div class="cv-select-wrap">
+          <span id="target-label" aria-hidden="true"></span>
           <select id="target-context" class="cv-select"></select>
           <span class="cv-chev" data-ic="chevronDown"></span>
         </div>
@@ -247,31 +159,90 @@
     </div>
     <div id="model-note"></div>
     <div class="clg">
-      <span><span class="ll" id="lg-c" style="background:#4b8df8"></span><span id="lg-total">Total</span></span>
-      <span id="lg-free"><span class="ld" style="border-color:#74a9fb"></span>Livre</span>
-      <span><span class="ld" style="border-color:#f06060"></span><span id="lg-mic">MIC</span></span>
-      <span id="lg-fill"><span class="la" style="background:rgba(75,141,248,.08);border:1px solid rgba(75,141,248,.2)"></span><span id="lg-fill-text">fT&gt;MIC</span></span>
-      <span id="lg-avi" hidden><span class="ld" style="border-color:var(--tx2)"></span>Avibactam livre</span>
-      <span id="lg-target"><span class="ld" style="border-color:#34c77b"></span>Faixa de vale</span>
+      <span><span class="ll" id="lg-c"></span><span id="lg-total">Total</span></span>
+      <span id="lg-free"><span class="ld"></span>Livre</span>
+      <span><span class="ld threshold"></span><span id="lg-mic">MIC</span></span>
+      <span id="lg-fill"><span class="la"></span><span id="lg-fill-text">fT&gt;MIC</span></span>
+      <span id="lg-avi" hidden><span class="ld"></span>Avibactam livre</span>
+      <span id="lg-target"><span class="ld"></span>Faixa de vale</span>
       <span><span class="ll dose-mark" aria-hidden="true"></span>Dose</span>
-      <span id="lg-cmp-item" style="display:none"><span class="ld" style="border-color:#888"></span>Comparação</span>
+      <span id="lg-cmp-item" style="display:none"><span class="ld"></span>Comparação</span>
     </div>
     <div class="cmp-bar">
-      <span class="tag-saved" id="cmp-tag">Comparação salva</span>
+      <span class="tag-saved" id="cmp-tag" hidden></span>
     </div>
-    <div class="cw"><canvas id="pkC"></canvas></div>
+    <div class="cw"><canvas id="pkC" role="img" aria-label="Concentração por tempo" aria-describedby="model-note ms"></canvas></div>
+  </div>
+  <div class="ms" id="ms">
+    <div class="mc" tabindex="0" id="mc-class" data-metric="class">
+      <div class="mc-head"><span class="ml">Classe PK/PD</span></div>
+      <div class="mv" id="m-class">—</div>
+      <div class="msb" id="m-class-s">Beta-lactâmico</div>
+      <div class="tip">Classificação farmacodinâmica do antimicrobiano: define qual parâmetro PK/PD melhor prediz eficácia clínica.</div>
+    </div>
+    <div class="mc" tabindex="0" id="mc-cmax" data-metric="cmax">
+      <div class="mc-head"><span class="ml">C<sub>max</sub></span></div>
+      <div class="mv" id="m-cmax">—</div>
+      <div class="tip">Pico de concentração sérica total durante a simulação, incluindo o ataque.</div>
+    </div>
+    <div class="mc" tabindex="0" id="mc-cmin" data-metric="cmin">
+      <div class="mc-head"><span class="ml">C<sub>min</sub> (vale)</span></div>
+      <div class="mv" id="m-cmin">—</div>
+      <div class="msb" id="m-cmin-s"></div>
+      <div class="tip">Concentração imediatamente antes da próxima dose, no fim do último intervalo completo de manutenção simulado. O equilíbrio pode ainda não ter sido atingido.</div>
+    </div>
+    <div class="mc" tabindex="0" id="mc-tmic" data-metric="tmic">
+      <div class="mc-head"><span class="ml">fT &gt; MIC</span></div>
+      <div class="mv" id="m-tmic">—</div>
+      <div class="msb" id="m-tmic-s"></div>
+      <div class="tip">Fração do último intervalo completo de manutenção em que a concentração <b>livre</b> permanece acima da MIC.</div>
+    </div>
+    <div class="mc" tabindex="0" id="mc-auc" data-metric="auc">
+      <div class="mc-head"><span class="ml">AUC<sub>24</sub>/MIC</span></div>
+      <div class="mv" id="m-aucmic">—</div>
+      <div class="msb" id="m-auc-s"></div>
+      <div class="tip"></div>
+    </div>
+    <div class="mc" tabindex="0" id="mc-cmaxmic" data-metric="cmaxmic">
+      <div class="mc-head"><span class="ml">C<sub>max</sub>/MIC</span></div>
+      <div class="mv" id="m-cmaxmic">—</div>
+      <div class="msb" id="m-cmaxmic-s"></div>
+      <div class="tip"></div>
+    </div>
+  </div>
+  <div class="info-cards" id="info-cards">
+    <div id="info-status" aria-live="polite" aria-atomic="true" class="sr-only">
+      <div class="info-card-text"></div>
+    </div>
+    <div class="info-card" id="info-alert" role="status" data-card="alert" data-level="info">
+      <div class="info-card-title">Exposição simulada</div>
+      <div class="info-card-text">—</div>
+    </div>
+    <div class="info-card" id="info-model" data-card="model" data-level="info">
+      <div class="info-card-title">Limitações do modelo</div>
+      <div class="info-card-text">—</div>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <div class="tabs-bar" id="tabs-bar" role="tablist" aria-label="Conteúdo educacional">
+      <button class="tab on" type="button" role="tab" data-tab="interp" id="show-interp" aria-controls="tab-interp" aria-selected="true">Interpretação</button>
+      <button class="tab" type="button" role="tab" data-tab="limits" id="show-limits" aria-controls="tab-limits" tabindex="-1" aria-selected="false">Efeitos adversos</button>
+      <button class="tab" type="button" role="tab" data-tab="refs" id="show-refs" aria-controls="tab-refs" tabindex="-1" aria-selected="false">Referências</button>
+    </div>
+    <div class="tab-pane on" data-pane="interp" id="tab-interp" aria-labelledby="show-interp" tabindex="0" role="tabpanel"></div>
+    <div class="tab-pane" data-pane="limits" id="tab-limits" aria-labelledby="show-limits" tabindex="0" role="tabpanel"></div>
+    <div class="tab-pane" data-pane="refs" id="tab-refs" aria-labelledby="show-refs" tabindex="0" role="tabpanel"></div>
   </div>
   <div class="pk-below" id="pk-below">
-    <div class="pk-below-toggle"><span class="pk-arrow">▸</span> <span id="pk-below-title">Parâmetros farmacocinéticos</span></div>
+    <button type="button" class="pk-below-toggle" aria-expanded="false" aria-controls="pk-info"><span class="pk-arrow" data-ic="chevronRight"></span> <span id="pk-below-title">Parâmetros farmacocinéticos</span></button>
     <div class="pk-below-body" id="pk-info"></div>
   </div>
   <footer class="ft">
     <div class="ft-note">Simulação educacional IV em adultos. O modelo de um compartimento simplifica a distribuição e a eliminação. A MIC é um exemplo. Os resultados não estimam a probabilidade de sucesso na população nem orientam prescrição.</div>
     <div class="ft-au">Desenvolvido por <strong>Rodrigo Pinheiro Leal Costa</strong> · 2026</div>
   </footer>
+</main>
 </div>
-</div>
-<button class="fab-params" id="fab-params" title="Abrir parâmetros">&#9881; Parâmetros</button>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
