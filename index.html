@@ -24,7 +24,7 @@
     <button class="tb-btn" id="btn-snap" aria-label="Salvar curva" title="Salvar a curva atual como referência">
       <span class="lbl">Salvar curva</span>
     </button>
-    <button class="tb-btn" id="btn-clear" aria-label="Limpar comparação" title="Remover curva de comparação" style="display:none">
+    <button class="tb-btn" id="btn-clear" aria-label="Limpar comparação" title="Remover curva de comparação" disabled>
       <span class="lbl">Limpar comparação</span>
     </button>
     <div class="tb-theme" role="group" aria-label="Tema">
@@ -33,6 +33,7 @@
     </div>
   </div>
 </header>
+<p id="startup" role="status">Carregando simulador…</p>
 <div class="ly">
 <div class="sb-overlay" id="sb-overlay"></div>
 <aside class="sb" id="sidebar" aria-label="Parâmetros">
@@ -169,7 +170,10 @@
     <div class="cmp-bar">
       <span class="tag-saved" id="cmp-tag" hidden></span>
     </div>
-    <div class="cw"><canvas id="pkC" role="img" aria-label="Concentração por tempo" aria-describedby="model-note ms"></canvas></div>
+    <div class="cw">
+      <canvas id="pkC" role="img" aria-label="Concentração por tempo" aria-describedby="model-note ms"></canvas>
+      <input id="chart-time" type="range" min="0" value="0" aria-label="Explorar concentrações ao longo do tempo">
+    </div>
   </div>
   <div class="ms" id="ms">
     <div class="mc" tabindex="0" id="mc-class" data-metric="class">

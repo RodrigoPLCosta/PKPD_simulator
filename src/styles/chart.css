@@ -47,6 +47,8 @@
 .dose-mark { width: .58em; height: .58em; border-radius: 50% }
 /* Reserve space for results and collapsed sections without resizing when opened. */
 .cw { position: relative; height: max(320px, min(52vh, 32vw), 100dvh - 34 * var(--s4)) }
+#chart-time { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none }
+.cw:has(#chart-time:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
 .ms {
   display: grid;
   grid-template-columns: 1.4fr 1.2fr repeat(4, minmax(0,1fr));
@@ -107,8 +109,8 @@ sub { line-height: 0 }
 @media (max-width: 1240px) {
   .cw { height: max(320px, min(52vh, 32vw), 100dvh - 38rem) }
   .ms { grid-template-columns: repeat(3, minmax(0,1fr)) }
-  .mc:nth-child(3n) .tip { right: 0 }
-  .mc:nth-child(3n+1) .tip { right: auto }
+  .mc:nth-child(3n of :not([hidden])) .tip { right: 0 }
+  .mc:nth-child(3n+1 of :not([hidden])) .tip { right: auto }
 }
 @media (max-width: 1060px) {
   .cw { height: max(280px, 36vh, 100dvh - 41rem) }
@@ -116,8 +118,8 @@ sub { line-height: 0 }
 }
 @media (max-width: 560px) {
   .ms { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s3) }
-  .mc:nth-child(odd) .tip { right: auto }
-  .mc:nth-child(even) .tip { right: 0 }
+  .mc:nth-child(odd of :not([hidden])) .tip { right: auto }
+  .mc:nth-child(even of :not([hidden])) .tip { right: 0 }
   .clg { gap: var(--s1) var(--s2) }
   .ch-title { display: block }
   .cdc { display: block }

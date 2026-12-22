@@ -152,9 +152,40 @@ export const pkLabelPlugin = {
   }
 };
 
-/**
- * Create or update Chart.js instance.
- */
+const tooltipSeries = new Set(['Total', 'Livre', 'Avibactam livre', 'MIC', '4 × MIC', 'Comparação']);
+const pointLabel = (label, y) => label + ': ' + y.toFixed(1) + ' mg/L';
+
+function bindChartTime(chart, slider) {
+  function inspect() {
+    const index = slider.valueAsNumber;
+    const x = chart.data.datasets[0].data[index].x;
+    const active = [];
+    const labels = [x + ' h'];
+    chart.data.datasets.forEach(({ label, data }, datasetIndex) => {
+      if (!tooltipSeries.has(label)) return;
+      // The comparison may have a different sampling grid.
+      const i = data[index]?.x === x ? index : data.findIndex(point => point.x === x);
+      if (i < 0) return;
+      active.push({ datasetIndex, index: i });
+      labels.push(pointLabel(label, data[i].y));
+    });
+    slider.setAttribute('aria-valuetext', labels.join(', '));
+    chart.tooltip.setActiveElements(active, { x: chart.scales.x.getPixelForValue(x), y: chart.chartArea.top });
+    chart.draw();
+  }
+  function dismiss() {
+    chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+    chart.draw();
+  }
+  slider.addEventListener('focus', inspect);
+  slider.addEventListener('input', inspect);
+  slider.addEventListener('blur', dismiss);
+  slider.addEventListener('keydown', event => {
+    if (event.key === 'Escape') dismiss();
+  });
+  return inspect;
+}
+
 export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH, context) {
   const theme = readThemeTokens();
   const { ds, yMax, cmaxPt, cminPt, metric } = buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, context);
@@ -178,6 +209,8 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
   const captionSize = ({ chart }) => chart.captionSize || 12;
   const tickStep = maxT > 96 ? 24 : maxT > 48 ? 12 : maxT > 24 ? 8 : 4;
 
+  const slider = document.getElementById('chart-time');
+  slider.max = ds[0].data.findLastIndex(point => point.x <= maxT);
   if (chartRef.chart) {
     chartRef.chart.data.datasets = ds;
     chartRef.chart._pkAnnotations = annotations;
@@ -185,6 +218,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
     chartRef.chart.options.scales.x.ticks.stepSize = tickStep;
     chartRef.chart.options.scales.y.max = Math.ceil(yMax);
     chartRef.chart.update('none');
+    if (document.activeElement === slider) chartRef.inspectTime();
   } else {
     chartRef.chart = new Chart(document.getElementById('pkC'), {
       type: 'line', data: { datasets: ds },
@@ -200,10 +234,10 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
             backgroundColor: theme.tooltipBackground, borderColor: theme.tooltipBorder, borderWidth: 1,
             titleFont: { family: 'system-ui', size: captionSize, weight: '500' }, bodyFont: { family: 'system-ui', size: captionSize },
             titleColor: theme.tooltipTitle, bodyColor: theme.tooltipBody, padding: 8, cornerRadius: 8,
-            filter: function (i) { var lb = i.dataset.label; return lb === 'Total' || lb === 'Livre' || lb === 'Avibactam livre' || lb === 'MIC' || lb === '4 × MIC' || lb === 'Comparação'; },
+            filter: i => tooltipSeries.has(i.dataset.label),
             callbacks: {
               title: function (c) { return c.length ? 't = ' + c[0].parsed.x + 'h' : ''; },
-              label: function (c) { return '  ' + c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' mg/L'; }
+              label: function (c) { return '  ' + pointLabel(c.dataset.label, c.parsed.y); }
             }
           }
         },
@@ -224,6 +258,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
       }
     });
     chartRef.chart._pkAnnotations = annotations;
+    chartRef.inspectTime = bindChartTime(chartRef.chart, slider);
     chartRef.chart.update('none');
   }
 }
