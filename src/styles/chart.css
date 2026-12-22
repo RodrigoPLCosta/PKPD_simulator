@@ -45,10 +45,8 @@
 #lg-avi .ld { color: var(--success); border-top-style: dotted }
 #lg-cmp-item .ld { border-top-style: solid; color: var(--ink) }
 .dose-mark { width: 7px; height: 7px; border-radius: 50% }
-.cw { position: relative; height: clamp(280px, 36vh, 420px) }
-@media (min-width: 1061px) {
-  .cw { height: clamp(320px, min(52vh, 32vw), 750px) }
-}
+/* Reserve space for results and collapsed sections without resizing when opened. */
+.cw { position: relative; height: max(320px, min(52vh, 32vw), 100dvh - 34rem) }
 .ms {
   display: grid;
   grid-template-columns: 1.4fr 1.2fr repeat(4, minmax(0,1fr));
@@ -107,11 +105,13 @@ sub { line-height: 0 }
 .pk-title, .pk-v { font-weight: 600 }
 
 @media (max-width: 1240px) {
+  .cw { height: max(320px, min(52vh, 32vw), 100dvh - 38rem) }
   .ms { grid-template-columns: repeat(3, minmax(0,1fr)) }
   .mc:nth-child(3n) .tip { right: 0 }
   .mc:nth-child(3n+1) .tip { right: auto }
 }
 @media (max-width: 1060px) {
+  .cw { height: max(280px, 36vh, 100dvh - 41rem) }
   #target-control { order: 1; width: 100% }
 }
 @media (max-width: 560px) {
@@ -122,6 +122,6 @@ sub { line-height: 0 }
   .ch-title { display: block }
   .cdc { display: block }
   .cv-label { font-size: var(--caption) }
-  .cw { height: 260px }
+  .cw { height: max(260px, 100dvh - 47rem) }
   .cv-window { gap: var(--s1) }
 }
