@@ -339,7 +339,6 @@ function modelNote(drug, state, result, metric) {
     } else notes.push(`Curva parcial de ${drug.activeName}. Dos ${state.dose} mg da associação, ${active(state.dose)} mg correspondem ao componente simulado.${attack}`);
   }
   if (result.avibactam && state.targetContext !== 'joint') notes.push('Curva de ceftazidima isolada.');
-  if (metric.card === 'tmic') notes.push(`Intervalo avaliado · ${result.ssStart}–${result.cminTime} h`);
   if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
   if (drug.noFree) notes.push('Curva total ilustrativa. A fração livre não é estimada para a formulação lipossomal.');
   if (state.sel === 'voriconazole') notes.push('Curva ilustrativa. O modelo linear não reproduz o metabolismo saturável.');
