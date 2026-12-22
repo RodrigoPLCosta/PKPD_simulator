@@ -13,19 +13,18 @@ function run(key, mic, dose = D[key].dose) {
 
 describe('G06 — drug-specific PK/PD targets', () => {
   it.each([
-    ['imipenem', 4, 500, 44],
-    ['linezolid', 2, 600, 103],
-    ['fluconazole', 4, 600, 118]
-  ])('%s reaches its catalog minimum', (key, mic, dose, value) => {
-    const result = run(key, mic, dose);
+    ['imipenem', { pctMIC: 44 }, 44],
+    ['linezolid', { aucMic: 103 }, 103],
+    ['fluconazole', { aucMic: 118, freeAucMic: 105 }, 105]
+  ])('%s reaches its contextual target', (key, result, value) => {
     expect(primaryMetric(key, D[key], result)).toMatchObject({ value, status: { level: 'ok' } });
   });
 
-  it('uses total amphotericin peak, free aminoglycoside peak, and no arbitrary threshold for daptomycin', () => {
-    const r = { cmaxTotalMic: 5, cmaxMic: 1 };
-    expect(primaryMetric('amphoB_lipo', D.amphoB_lipo, r)).toMatchObject({ value: 5, label: 'Cmax/MIC', status: { level: 'ok' } });
-    expect(primaryMetric('amikacin', D.amikacin, r)).toMatchObject({ value: 1, label: 'fCmax/MIC', status: { level: 'danger' } });
-    expect(primaryMetric('daptomycin', D.daptomycin, r).status.level).toBe('info');
+  it('uses descriptive amphotericin peak, total maintenance aminoglycoside peak and daptomycin AUC', () => {
+    const r = { cmaxTotalMic: 12, cmaxMic: 9, maintenancePeakMic: 5, aucMic: 480 };
+    expect(primaryMetric('amphoB_lipo', D.amphoB_lipo, r)).toMatchObject({ value: 12, label: 'Cmax/MIC', status: { level: 'info' } });
+    expect(primaryMetric('amikacin', D.amikacin, r)).toMatchObject({ value: 5, label: 'Cmax/MIC', status: { level: 'danger' } });
+    expect(primaryMetric('daptomycin', D.daptomycin, r)).toMatchObject({ value: 480, status: { level: 'info' } });
   });
 });
 
@@ -85,17 +84,17 @@ it('G03 — the chart and alert use the pre-dose trough, not the initial concent
   expect(getAlerts('amikacin', drug, r, 10, {}).ms.join('')).toContain('15.5 mg/L');
 });
 
-it('G06 — beta-lactam thresholds follow the minimum printed in each catalog entry', () => {
-  for (const [key, drug] of Object.entries(D)) {
-    if (drug.tt !== 'tmic') continue;
-    const limit = Number(drug.tgt.match(/≥\s*(\d+)/)[1]);
-    const status = pctMIC => primaryMetric(key, drug, { pctMIC }).status.level;
-    expect(status(limit), key).toBe('ok');
-    expect(status(limit - 1), key).toBe('danger');
-  }
+it.each([
+  ['meropenem', 40], ['imipenem', 40], ['ertapenem', 40],
+  ['cefepime', 60, true], ['ceftazidime', 50], ['ceftriaxone', 60], ['oxacillin', 50]
+])('G06 — %s uses its own initial threshold', (key, limit, strict) => {
+  const status = pctMIC => primaryMetric(key, D[key], { pctMIC }).status.level;
+  expect(status(limit + 1)).toBe('ok');
+  expect(status(limit)).toBe(strict ? 'danger' : 'ok');
+  expect(status(limit - 1)).toBe('danger');
 });
 
-it('M05 — changing MIC preserves absolute exposure and switching drugs restores the ratio', async () => {
+it('M05 — changing MIC preserves absolute exposure and switching drugs restores the observed exposure', async () => {
   await renderApp();
   document.querySelector('.db[data-k="polymyxinB"]').click();
   const card = document.querySelector('#mc-auc');
@@ -106,6 +105,27 @@ it('M05 — changing MIC preserves absolute exposure and switching drugs restore
   expect(card).toHaveTextContent('107.17 mg·h/L');
   expect(document.querySelector('#info-alert')).toHaveTextContent('107.17 mg·h/L');
   document.querySelector('.db[data-k="vancomycin"]').click();
-  expect(card.querySelector('.ml')).toHaveTextContent('AUC₂₄/MIC');
-  expect(card.querySelector('.mv')).not.toHaveTextContent('mg·h/L');
+  expect(card.querySelector('.ml')).toHaveTextContent(/^AUC₂₄$/);
+  expect(card.querySelector('.mv')).toHaveTextContent('mg·h/L');
+});
+
+it('keeps the reference and chart consistent across a context change and undo', async () => {
+  const { chart } = await renderApp();
+  const context = document.getElementById('target-context');
+  const choose = id => {
+    context.value = id;
+    context.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const chartTarget = () => chart.data.datasets.find(ds => ds.label === 'Lo')?.data[0].y;
+  document.querySelector('.db[data-k="teicoplanin"]').click();
+  expect(chartTarget()).toBe(15);
+  choose('severe');
+  expect(chartTarget()).toBe(20);
+  document.getElementById('btn-undo').click();
+  expect(context.value).toBe('standard');
+  expect(chartTarget()).toBe(15);
+  document.querySelector('.db[data-k="vancomycin"]').click();
+  expect(chartTarget()).toBeUndefined();
+  choose('ratio');
+  expect(document.getElementById('info-status')).toHaveTextContent('Sem corte universal');
 });

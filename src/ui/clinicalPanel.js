@@ -11,7 +11,7 @@
 
 import EDU from '../drugs/educContent.js';
 import { ADV } from '../drugs/index.js';
-import { UNCERTAINTY_DRUGS, getAlerts, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
+import { avibactamPercent, getAlerts, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
 import { icon } from './icons.js';
 
 /**
@@ -27,44 +27,56 @@ function stripLeadingLabel(html) {
 /**
  * Update the three colored info cards above the tabs.
  */
-export function updateClinicalCards(sel, drug, r, gfr) {
+export function updateClinicalCards(sel, drug, r, gfr, context) {
   const adv = ADV[sel];
-  const alerts = getAlerts(sel, drug, r, gfr, ADV);
+  const alerts = getAlerts(sel, drug, r, gfr, ADV, context);
   const dynamicAlerts = alerts.ms.slice(adv ? 3 : 0);
 
   // 1. Status PK/PD card
-  const summary = primaryMetric(sel, drug, r);
+  const summary = primaryMetric(sel, drug, r, context);
   const statusEl = document.getElementById('info-status');
   if (statusEl) {
     statusEl.setAttribute('data-level', summary.status.level);
     const titleEl = statusEl.querySelector('.info-card-title');
     const textEl = statusEl.querySelector('.info-card-text');
     if (titleEl) titleEl.textContent = 'Status PK/PD';
-    if (textEl) textEl.innerHTML = summary.label + ' = <b>' + formatMetricValue(summary) + '</b><span class="info-pill ' + summary.status.level + '">' + summary.status.text + '</span>';
+    if (textEl) {
+      const joint = r.avibactam && context === 'joint';
+      const value = document.createElement('b');
+      value.textContent = formatMetricValue(summary);
+      textEl.replaceChildren((joint ? 'Ceftazidima ' : '') + summary.label + ' = ', value);
+      if (joint) {
+        const secondary = document.createElement('b');
+        secondary.textContent = avibactamPercent(r) + '%';
+        textEl.append('Avibactam fT>1 mg/L = ', secondary);
+      }
+      const pill = document.createElement('span');
+      pill.className = 'info-pill ' + summary.status.level;
+      pill.textContent = summary.status.text;
+      textEl.append(pill);
+    }
   }
 
   // 2. Alerta clínico card
   const alertEl = document.getElementById('info-alert');
   if (alertEl) {
     let level = 'info';
-    let text = 'Sem alertas adicionais para os parâmetros atuais.';
+    let text = 'Sem observações adicionais para este cenário.';
     if (dynamicAlerts.length > 0) {
-      level = alerts.lv === 'danger' ? 'danger' : 'warn';
-      text = dynamicAlerts[0].replace(/<b>|<\/b>/g, '');
+      level = alerts.lv;
+      text = dynamicAlerts.join(' ').replace(/<b>|<\/b>/g, '');
     }
     alertEl.setAttribute('data-level', level);
     const titleEl = alertEl.querySelector('.info-card-title');
     const textEl = alertEl.querySelector('.info-card-text');
-    if (titleEl) titleEl.textContent = 'Alerta clínico';
+    if (titleEl) titleEl.textContent = 'Exposição simulada';
     if (textEl) textEl.innerHTML = text;
   }
 
   // 3. Modelo card
   const modelEl = document.getElementById('info-model');
   if (modelEl) {
-    let modelText = 'Modelo monocompartimental IV — adequado para a droga selecionada.';
-    if (UNCERTAINTY_DRUGS[sel]) modelText = 'PK ' + UNCERTAINTY_DRUGS[sel].reason + ' — faixa de incerteza exibida no gráfico.';
-    else if (adv && adv.model) modelText = stripLeadingLabel(adv.model);
+    const modelText = adv?.model ? stripLeadingLabel(adv.model) : 'Modelo IV de um compartimento.';
     modelEl.setAttribute('data-level', 'info');
     const titleEl = modelEl.querySelector('.info-card-title');
     const textEl = modelEl.querySelector('.info-card-text');
@@ -76,18 +88,19 @@ export function updateClinicalCards(sel, drug, r, gfr) {
 /**
  * Update the Interpretação / Limitações / Referências tab panes.
  */
-export function updateClinicalTabs(sel, drug, r, gfr) {
-  const classKey = '_' + drug.tt;
+export function updateClinicalTabs(sel, drug, r, gfr, context) {
+  const metric = primaryMetric(sel, drug, r, context);
+  const classKey = { cmin: '_trough', cmaxmic: '_cmax', auc: '_auc', tmic: '_tmic' }[metric.card];
   const base = EDU[classKey] || { why: '', ref: '' };
   const specific = EDU[sel] || {};
   const adv = ADV[sel];
-  const alerts = getAlerts(sel, drug, r, gfr, ADV);
+  const alerts = getAlerts(sel, drug, r, gfr, ADV, context);
   const dynamicAlerts = alerts.ms.slice(adv ? 3 : 0);
 
   // Interpretação tab
   const interpEl = document.getElementById('tab-interp');
   if (interpEl) {
-    let html = base.why || '<p>Selecione um antimicrobiano para ver a interpretação clínica.</p>';
+    let html = base.why || '<p>Selecione um antimicrobiano para ver a interpretação.</p>';
     if (specific.extra) html += specific.extra;
     interpEl.innerHTML = html;
   }
@@ -100,9 +113,6 @@ export function updateClinicalTabs(sel, drug, r, gfr) {
       parts.push('<p>' + adv.model + '</p>');
       parts.push('<p>' + adv.adv + '</p>');
     }
-    if (UNCERTAINTY_DRUGS[sel]) {
-      parts.push('<p><b>Faixa de incerteza:</b> a área sombreada no gráfico representa a incerteza do modelo simplificado para esta droga (' + UNCERTAINTY_DRUGS[sel].reason + ').</p>');
-    }
     if (dynamicAlerts.length > 0) {
       parts.push('<div class="tab-alerts">' + dynamicAlerts.map(function (m) { return '<p>' + m + '</p>'; }).join('') + '</div>');
     }
@@ -114,11 +124,15 @@ export function updateClinicalTabs(sel, drug, r, gfr) {
   const refsEl = document.getElementById('tab-refs');
   if (refsEl) {
     const parts = [];
-    if (base.ref) parts.push('<p><b>PK/PD:</b> ' + base.ref + '</p>');
-    if (drug.info) parts.push('<p><b>Posologia:</b> ' + drug.info + '</p>');
+    if (base.ref) parts.push('<p><b>Consensos da classe</b> · ' + base.ref + '</p>');
+    if (drug.info) parts.push('<p><b>Fontes PK/PD:</b> ' + drug.info + '</p>');
     if (adv && adv.advRef) parts.push('<p><b>Efeitos adversos:</b> ' + adv.advRef + '</p>');
     if (parts.length === 0) parts.push('<p>Sem referências disponíveis.</p>');
     refsEl.innerHTML = parts.join('');
+    refsEl.querySelectorAll('a').forEach(link => {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    });
   }
 }
 

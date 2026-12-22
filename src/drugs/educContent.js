@@ -1,88 +1,91 @@
-/**
- * Educational content database — contextual PK/PD teaching per drug and per class.
- */
+// Content is paired with the individual sources linked in each drug record.
 const EDU = {
-// ── TIME-DEPENDENT (beta-lactams) ──
-_tmic: {
-  title: 'fT > MIC',
-  why: '<p>Os <strong>beta-lactâmicos</strong> exercem atividade bactericida de forma <strong>tempo-dependente</strong>: a morte bacteriana depende de quanto tempo a concentração livre do antibiótico permanece acima do MIC, e não de quão alto é o pico.</p><p>Isso acontece porque os beta-lactâmicos se ligam às PBPs (proteínas ligadoras de penicilina) de forma saturável — acima de ~4× o MIC, aumentar a concentração não melhora a velocidade de killing.</p><p><strong>Implicação prática:</strong> se o fT>MIC está baixo, a melhor estratégia é aumentar a frequência das doses (ex: q6h em vez de q8h) ou prolongar a infusão (ex: infusão estendida de 3-4h), e não simplesmente aumentar a dose unitária.</p>',
-  ref: 'Craig WA. Pharmacokinetic/pharmacodynamic parameters: rationale for antibacterial dosing. Clin Infect Dis 1998;26:1-10. · Nicolau DP. Pharmacodynamic optimization of beta-lactams. Crit Care 2008.'
-},
-meropenem: {
-  extra: '<p class="edu-tip"><strong>Meropenem:</strong> alvo fT>MIC ≥40% para organismos susceptíveis, mas <strong>≥100% com concentração ≥4-5×MIC</strong> (chamado fT>4×MIC ou "carbapenem kill target") é recomendado para infecções graves por Gram-negativos MDR. Infusão estendida de 3h aumenta significativamente o fT>MIC vs. bolus de 30min — especialmente para MICs de 4-8 mg/L.</p>'
-},
-imipenem: {
-  extra: '<p class="edu-tip"><strong>Imipenem:</strong> diferente dos outros carbapenêmicos, tem risco de convulsão dose-dependente. O limiar convulsivo diminui em DRC e patologias do SNC — prefira meropenem nestes cenários. Alvo fT>MIC ≥40%.</p>'
-},
-cefepime: {
-  extra: '<p class="edu-tip"><strong>Cefepima:</strong> alvo fT>MIC ≥60-70% para eficácia máxima. Risco de <strong>neurotoxicidade</strong> (status epilepticus não-convulsivo — NCSE) quando vale >20 mg/L, especialmente em DRC. Infusão estendida 3-4h é estratégia preferida em sepse grave.</p>'
-},
-piptazo: {
-  extra: '<p class="edu-tip"><strong>Piperacilina/Tazobactam:</strong> MICs de Pseudomonas são frequentemente altos (8-16 mg/L). Infusão estendida de 4h demonstrou redução de mortalidade em pacientes graves no estudo BLING III (Lancet 2022). Alvo fT>MIC ≥50% mínimo.</p>'
-},
-oxacillin: {
-  extra: '<p class="edu-tip"><strong>Oxacilina:</strong> meia-vida ultracurta (~30min) com ligação proteica de 93%. Em pacientes com hipoalbuminemia (queimados, cirróticos, sépticos), a fração livre aumenta drasticamente, alterando a exposição efetiva. Infusão contínua é uma alternativa para manter fT>MIC ≥50%.</p>'
-},
-ceftriaxone: {
-  extra: '<p class="edu-tip"><strong>Ceftriaxona:</strong> exceção entre os beta-lactâmicos — meia-vida longa (6-9h) e alta ligação proteica (~90%) permitem dosagem q24h. Em hipoalbuminemia, a fração livre aumenta e pode até melhorar a eficácia, mas a meia-vida também se reduz.</p>'
-},
-// ── AUC-DEPENDENT ──
-_auc: {
-  title: 'AUC/MIC',
-  why: '<p>Para antimicrobianos <strong>AUC-dependentes</strong>, a eficácia bactericida correlaciona-se com a <strong>exposição total</strong> do fármaco ao longo de 24h em relação ao MIC do patógeno. Não importa se a concentração é alta por pouco tempo ou moderada por muito tempo — o que importa é a "área acumulada" de exposição.</p><p>Isso torna a AUC/MIC um parâmetro mais robusto que Cmax ou vale isolado, pois integra dose, intervalo e clearance em um único número.</p>',
-  ref: 'Ambrose PG et al. Pharmacokinetics-pharmacodynamics of antimicrobial therapy. Clin Infect Dis 2007;44:79-86.'
-},
-vancomycin: {
-  extra: '<p class="edu-tip"><strong>Vancomicina:</strong> para infecções graves por MRSA, o consenso ASHP/IDSA de 2020 descreve a faixa de AUC₂₄/MIC de 400 a 600 assumindo MIC de 1 mg/L. Alterar a MIC muda a razão, mas a exposição permanece a mesma. O alerta de exposição elevada usa a AUC₂₄ absoluta acima de 600 mg·h/L.</p>'
-},
-linezolid: {
-  extra: '<p class="edu-tip"><strong>Linezolida — alvo AUC/MIC ≥80-120:</strong> a linezolida é bacteriostática contra a maioria dos Gram-positivos (incluindo MRSA e VRE). A AUC/MIC é o melhor preditor de sucesso clínico. Risco de trombocitopenia e neuropatia periférica aumenta com exposição prolongada (>14 dias) e AUC elevada.</p>'
-},
-polymyxinB: {
-  extra: '<p class="edu-tip"><strong>Polimixina B — alvo AUCss 50-100 mg·h/L:</strong> diferente da colistina (pró-droga), a polimixina B tem PK previsível e <strong>não requer ajuste pela TFG</strong> (eliminação não-renal). AUCss >100 mg·h/L aumenta risco de nefrotoxicidade. Dose de ataque é essencial (t½ ~13h — demora 2-3 dias para SS sem loading). Tsuji 2019 (Pharmacotherapy) recomenda 2-2.5 mg/kg no D1.</p>'
-},
-levofloxacin: {
-  extra: '<p class="edu-tip"><strong>Levofloxacino — AUC/MIC ≥125 (Gram−) ou ≥30 (Gram+):</strong> estudo seminal de Forrest (1993) mostrou que AUC/MIC ≥125 em Gram-negativos e Cmax/MIC ≥10 predizem erradicação bacteriana. Dose de 750mg q24h produz AUC/MIC ótimo para a maioria dos patógenos susceptíveis. Resistência às quinolonas está aumentando — atentar para antibiogramas locais.</p>'
-},
-ciprofloxacin: {
-  extra: '<p class="edu-tip"><strong>Ciprofloxacino — AUC/MIC ≥125 + Cmax/MIC ≥10:</strong> é a fluoroquinolona com melhor atividade anti-Pseudomonas. Para infecções graves, dose de 400mg q8h IV é necessária para atingir AUC/MIC adequado com MICs de 0.25-0.5 mg/L. Com MIC ≥1 mg/L, atingir alvos torna-se difícil — considerar alternativa.</p>'
-},
-// ── TROUGH-DEPENDENT ──
-_trough: {
-  title: 'Vale (Ctrough)',
-  why: '<p>Para alguns antimicrobianos, a <strong>concentração de vale</strong> (mínima pré-dose) é o parâmetro monitorado na prática clínica, como surrogate da AUC. O vale é mais fácil de medir (coleta única pré-dose) e correlaciona-se razoavelmente com eficácia/toxicidade.</p>',
-  ref: 'Wilson APR. Clinical pharmacokinetics of teicoplanin. Clin Pharmacokinet 2000;39:167-183.'
-},
-teicoplanin: {
-  extra: '<p class="edu-tip"><strong>Teicoplanina — vale 15-30 mg/L:</strong> vale <15 mg/L está associado a falha terapêutica em endocardite, osteomielite e bacteremia por MRSA (Hanai, JAC 2022). Para infecções graves, alvo de <strong>20-40 mg/L</strong>. A dose de ataque (loading) de 12 mg/kg q12h × 5 doses nos 3 primeiros dias é <strong>mandatória</strong> — sem loading, o vale terapêutico só é atingido após 7-10 dias (t½ ~70-160h). TDM no D4.</p><p><strong>Armadilha comum:</strong> prescrever teicoplanina sem loading dose adequada é a causa nº1 de falha terapêutica.</p>'
-},
-voriconazole: {
-  extra: '<p class="edu-tip"><strong>Voriconazol — vale 2-5.5 mg/L (IDSA):</strong> cinética <strong>NÃO-LINEAR</strong> por saturação do CYP2C19 — pequenos ajustes de dose podem causar grandes variações no nível sérico. Vale <1 mg/L: risco de falha (mortalidade 2× maior). Vale >5.5 mg/L: neurotoxicidade (alucinações, encefalopatia), hepatotoxicidade. Polimorfismo CYP2C19: metabolizadores ultra-rápidos (~2% caucasianos, ~15% asiáticos) podem ter vale subterapêutico mesmo com dose padrão. <strong>TDM obrigatório a partir do D5.</strong></p>'
-},
-// ── CONCENTRATION-DEPENDENT ──
-_cmax: {
-  title: 'Cmax/MIC',
-  why: '<p>A razão entre o pico de concentração e a MIC depende da fração usada. O simulador mostra o pico livre (fCmax) para os aminoglicosídeos e o pico total (Cmax) para os demais fármacos deste grupo.</p>',
-  ref: 'Moore RD et al. Clinical response to aminoglycoside therapy: importance of peak concentration to MIC ratio. J Infect Dis 1987;155:93-99. · Barclay ML et al. AAC 1999.'
-},
-amikacin: {
-  extra: '<p class="edu-tip"><strong>Amicacina — fCmax/MIC ≥8-10, pico 56-64 mg/L:</strong> dose única diária (15-20 mg/kg) maximiza o pico e o efeito pós-antibiótico, enquanto permite janela de concentração baixa para recuperação renal (periodo de "washout"). Monitorar: pico 30min pós-infusão e vale pré-dose (alvo <5 mg/L para minimizar nefrotoxicidade).</p>'
-},
-gentamicin: {
-  extra: '<p class="edu-tip"><strong>Gentamicina — fCmax/MIC ≥8-10:</strong> dose de 5-7 mg/kg em dose única diária. O Hartford Nomogram pode guiar ajuste de intervalo baseado no nível de 6-14h. Vale-alvo <1 mg/L para minimizar nefro e ototoxicidade. Em endocardite por Enterococcus, usa-se dose fracionada (1-1.5 mg/kg q8h) — lógica diferente: sinergia com beta-lactâmico, não killing dependente de pico.</p>'
-},
-daptomycin: {
-  extra: '<p class="edu-tip"><strong>Daptomicina — Cmax/MIC + AUC/MIC:</strong> combina padrão concentração-dependente com AUC-dependente. Dose de 8-10 mg/kg para bacteremia por MRSA (vs. 6 mg/kg para partes moles). <strong>INATIVADA por surfactante pulmonar</strong> — absolutamente contraindicada em pneumonia. CPK deve ser monitorada semanalmente (risco de miopatia).</p>'
-},
-metronidazole: {
-  extra: '<p class="edu-tip"><strong>Metronidazol — Cmax/MIC + AUC/MIC:</strong> atividade bactericida concentração-dependente contra anaeróbios. Penetração excelente no SNC, abscessos e tecidos. A resistência entre Bacteroides fragilis ainda é rara (<5%), mas está aumentando em algumas regiões. Não necessita ajuste renal (metabolismo hepático >90%), mas ajustar em hepatopatas.</p>'
-},
-amphoB_lipo: {
-  extra: '<p class="edu-tip"><strong>Anfotericina B Lipossomal — Cmax/MIC ≥2-4:</strong> fungicida com atividade concentração-dependente. A formulação lipossomal permite doses mais altas (3-5 mg/kg, até 10 mg/kg para mucormicose) com menor nefrotoxicidade vs. desoxicolato. Pré-medicação com soro fisiológico e monitoramento de K+/Mg++ são essenciais. PK multicompartimental com captação tecidual extensa — níveis séricos não refletem bem concentrações teciduais.</p>'
-},
-fluconazole: {
-  extra: '<p class="edu-tip"><strong>Fluconazol — AUC/MIC ≥25-100:</strong> PK linear e previsível, excelente biodisponibilidade oral (~90%), boa penetração no SNC. Para candidemia, AUC/MIC ≥100 é desejável — com dose de 400-800mg e MIC ≤2, isso é facilmente atingido. Dose de ataque de 800mg (12 mg/kg) no D1 é recomendada para atingir steady-state mais rapidamente (t½ ~30h). Limitado a Candida não-krusei e não-glabrata.</p>'
-}
+  _tmic: {
+    title: 'fT>MIC',
+    why: '<p>O índice mede a fração do último intervalo completo de manutenção em que a concentração livre ultrapassa a MIC. Os limiares experimentais de classe diferem da referência de 100% para programas de individualização em pacientes agudamente enfermos, uma sugestão condicional de certeza muito baixa.</p>',
+    ref: '<a href="https://doi.org/10.1002/phar.2842">Consenso de infusão prolongada, 2023</a> · <a href="https://doi.org/10.1002/phar.70181">Consenso de individualização, 2026</a>'
+  },
+  _auc: {
+    title: 'Exposição em 24 horas',
+    why: '<p>A área sob a curva integra a exposição no tempo. A razão com a MIC também depende do microrganismo. A AUC livre considera apenas a fração não ligada. A média diária no equilíbrio pode diferir das últimas 24 horas simuladas.</p>'
+  },
+  _trough: {
+    title: 'Vale',
+    why: '<p>O vale é estimado imediatamente antes da próxima dose. A comparação com faixas de concentrações medidas é ilustrativa e não confirma que houve equilíbrio.</p>'
+  },
+  _cmax: {
+    title: 'Pico total',
+    why: '<p>A razão entre o pico total e a MIC depende do momento de amostragem. O máximo da curva pode ocorrer durante o ataque e diferir do pico de manutenção.</p>'
+  },
+  meropenem: {
+    extra: '<p class="edu-tip">O limiar experimental de 40% difere de manter a concentração livre acima da MIC pelo intervalo inteiro. Manter a concentração acima de quatro vezes a MIC é um terceiro critério, mais exigente.</p>'
+  },
+  imipenem: {
+    extra: '<p class="edu-tip">O volume usado aproxima os volumes de equilíbrio de 0,23 L/kg e por área de 0,28 L/kg observados em voluntários com cilastatina.</p>'
+  },
+  ertapenem: {
+    extra: '<p class="edu-tip">A interpolação linear vai de 95% de ligação a 100 mg/L até 85% a 300 mg/L. Fora desse intervalo, mantém os extremos. É uma aproximação didática da saturação.</p>'
+  },
+  cefepime: {
+    extra: '<p class="edu-tip">Na faixa experimental de 60–70%, o estudo de infecções não urinárias por P. aeruginosa distinguiu resultados acima de 60% daqueles iguais ou inferiores a 60%.</p>'
+  },
+  ceftazidime: {
+    extra: '<p class="edu-tip">A ligação proteica de cerca de 10% deixa aproximadamente 90% da concentração total disponível como fração livre.</p>'
+  },
+  ceftazAvi: {
+    extra: '<p class="edu-tip">Uma apresentação de 2,5 g contém 2 g de ceftazidima e 0,5 g de avibactam. O critério conjunto exige que ambos atinjam suas metas. Para o avibactam, o Vss de 22,2 L e a depuração de 13,1 L/h implicam meia-vida efetiva de 1,17 h, distinta da terminal de 2,71 h. Em 70 kg, Vss de 17 L e depuração de 6,86 L/h implicam meia-vida efetiva de 1,72 h, diferente da terminal de 2,76 h.</p>'
+  },
+  ceftriaxone: {
+    extra: '<p class="edu-tip">O modelo interpola a ligação de 95% a 25 mg/L até 85% a 300 mg/L e mantém os extremos fora da faixa. A fração livre varia com a concentração.</p>'
+  },
+  piptazo: {
+    extra: '<p class="edu-tip">O limiar crítico do tazobactam depende da enzima. No BLING III (JAMA, 2024), a mortalidade em 90 dias foi 24,9% com infusão contínua e 26,8% com intermitente de piperacilina/tazobactam ou meropenem. A diferença não foi estatisticamente significativa (p = 0,08).</p>'
+  },
+  ampicSulb: {
+    extra: '<p class="edu-tip">A bula da associação descreve ligação de 28% para ampicilina e 38% para sulbactam. No estudo de microdiálise, os cortes para ampicilina foram >50% e >70%. Em A. baumannii resistente a carbapenêmicos, a atividade do sulbactam é decisiva.</p>'
+  },
+  oxacillin: {
+    extra: '<p class="edu-tip">O estudo populacional em infecções estafilocócicas comparou 50% e 100% do intervalo. A distribuição e a ligação variaram entre pacientes.</p>'
+  },
+  vancomycin: {
+    extra: '<p class="edu-tip">O consenso de 2020 considera as primeiras 24–48 h e MIC de 1 mg/L por microdiluição em caldo. Alterar a MIC muda a razão exploratória, sem mudar a AUC absoluta. Exposição acima da faixa não diagnostica toxicidade.</p>'
+  },
+  teicoplanin: {
+    extra: '<p class="edu-tip">O consenso japonês indica evidência limitada para a faixa mais alta. O último vale simulado pode diferir do vale inicial do quarto dia. Sete dias não asseguram equilíbrio. AUC₂₄/MIC ≥900 foi uma associação observacional.</p>'
+  },
+  amikacin: {
+    extra: '<p class="edu-tip">Na ITU complicada com isolado suscetível e múltiplas doses monitoradas, a IDSA 2026 descreve AUC₀–₂₄ de 200–300 mg·h/L ou pico ≥40 e vale <5 mg/L. Outras referências descrevem vales <2,5 mg/L em críticos e <4 mg/L na revisão australiana. Com MIC 8 mg/L, a razão clássica de 8–10 corresponderia a 64–80 mg/L.</p>'
+  },
+  gentamicin: {
+    extra: '<p class="edu-tip">Na ITU complicada com isolado suscetível e múltiplas doses monitoradas, a IDSA 2026 descreve AUC₀–₂₄ de 80–120 mg·h/L ou pico ≥10 e vale <1 mg/L. Em críticos, o posicionamento de 2020 cita vale <0,5 mg/L. A revisão australiana cita AUC de 80–100 mg·h/L em terapia empírica de Gram-negativos com intervalos ≥24 h. Esses exemplos não abrangem sinergia.</p>'
+  },
+  levofloxacin: {
+    extra: '<p class="edu-tip">O estudo respiratório usou exposição livre. Com ligação de 30%, fAUC₂₄/MIC de 33,7 equivale a razão total de cerca de 48,1. O estudo de pneumonia nosocomial avaliou erradicação microbiológica, com segundo agente para alguns patógenos.</p>'
+  },
+  ciprofloxacin: {
+    extra: '<p class="edu-tip">Forrest et al. avaliaram exposição sérica em pacientes graves. Cmax total/MIC >10 foi estudado separadamente. fAUC/ECOFF muda tanto a fração quanto o denominador.</p>'
+  },
+  daptomycin: {
+    extra: '<p class="edu-tip">A AUC₂₄/MIC tem suporte experimental. O valor >666 foi usado em modelagem de S. aureus e não define um corte para todas as espécies. O pico é descritivo.</p>'
+  },
+  linezolid: {
+    extra: '<p class="edu-tip">Uma razão acima de 120 não diagnostica toxicidade. Importam a exposição absoluta e sua duração. O consenso de 2022 propõe vale de 2–8 mg/L e uma revisão sistemática cita 2–7 mg/L. O tempo acima da MIC de aproximadamente 85% refere-se a outro índice.</p>'
+  },
+  polymyxinB: {
+    extra: '<p class="edu-tip">A exposição média diária em equilíbrio independe da MIC. Em uma coorte de 2025, a associação entre exposição e desfecho variou com o sítio de infecção. A faixa proposta não garante eficácia nem diagnostica lesão renal.</p>'
+  },
+  metronidazole: {
+    extra: '<p class="edu-tip">Estudos de exposição simulada e distribuição tecidual não definem um corte plasmático universal. A exposição fecal em C. difficile não equivale à concentração plasmática IV.</p>'
+  },
+  amphoB_lipo: {
+    extra: '<p class="edu-tip">A aproximação usa valores do primeiro dia a 5 mg/kg, Vss de 0,16 L/kg e depuração de 21 mL/h/kg. A meia-vida de 7–10 h na janela de 24 h difere da terminal de 100–153 h. O pico total inclui fármaco encapsulado.</p>'
+  },
+  fluconazole: {
+    extra: '<p class="edu-tip">Valores pré-clínicos de 25–44 e estimativas clínicas de 55–100 dependem do estudo e do método de MIC. O alvo livre em adultos críticos com candidíase invasiva não equivale à mesma razão total.</p>'
+  },
+  voriconazole: {
+    extra: '<p class="edu-tip">Na aspergilose, a IDSA descreve limites inferiores >1–1,5 mg/L e superiores <5–6 mg/L. FUNGINOS 2025 discute resposta a partir de 1–2 mg/L e neurotoxicidade associada a 5–5,5 mg/L. O veículo IV SBECD tem eliminação própria.</p>'
+  }
 };
 
 export default EDU;

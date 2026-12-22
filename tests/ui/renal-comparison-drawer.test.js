@@ -21,13 +21,13 @@ it('M08 — saves the patient and loading schedule with the reference curve', as
   const save = () => byId('btn-snap').click();
   const label = byId('cmp-tag');
   save();
-  expect(label).toHaveTextContent(/70 kg.*TFG 120 mL\/min.*sem ataque/i);
+  expect(label).toHaveTextContent(/70 kg.*função renal 120 mL\/min.*sem ataque/i);
   for (const [id, value] of [['wt',80], ['gfr',40], ['ld',2000], ['ldc',3], ['ldi',8]]) {
     fireEvent.input(byId(id), {target: {value: String(value)}});
   }
   expect(label).toHaveTextContent('70 kg');
   save();
-  expect(label).toHaveTextContent(/Meropenem.*1000 mg.*8 h.*30 min.*80 kg.*TFG 40 mL\/min.*3 × 2000 mg.*8 h/);
+  expect(label).toHaveTextContent(/Meropenem.*1000 mg.*8 h.*30 min.*80 kg.*função renal 40 mL\/min.*3 × 2000 mg.*8 h/);
   const reference = () => chart.data.datasets.find(ds => ds.label === 'Comparação');
   const before = reference().data;
   fireEvent.input(byId('wt'), { target: { value: '90' } });

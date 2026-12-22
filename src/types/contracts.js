@@ -29,6 +29,13 @@
  * @property {number} vdkg
  * @property {number} hl
  * @property {number} fr
+ * @property {Pick<Drug, 'activeName'|'activeFraction'|'vdkg'|'clPerKg'|'pb'|'fr'|'hl'>=} avibactam
+ * @property {number=} activeFraction
+ * @property {string=} activeName
+ * @property {boolean=} fixedClearance
+ * @property {boolean=} noFree
+ * @property {number=} clPerKg
+ * @property {number[][]=} bindingPoints
  * @property {number} pb
  * @property {string} pk
  * @property {string} tgt
@@ -75,6 +82,7 @@
 
 /**
  * @typedef {Object} UIState
+ * @property {string=} targetContext
  * @property {string=} scenario
  * @property {string} sel
  * @property {number} dose
@@ -102,20 +110,37 @@
  */
 
 /**
- * @typedef {Object} SimulationResult
- * @property {SimulationPoint[]} pts
- * @property {SimulationPoint[]} fpts
+ * @typedef {Object} Exposure
  * @property {number} cmax
  * @property {number} cmin
- * @property {number} cminTime
- * @property {number} pctMIC
+ * @property {number | null} maintenancePeak
+ * @property {number | null} maintenancePeakMic
+ * @property {number | null} pctMIC
+ * @property {number | null} pct4MIC
  * @property {number} auc24
  * @property {number} aucSS24
  * @property {number} aucMic
+ * @property {number | null} freeAucMic
+ * @property {number | null} cmaxMic
+ * @property {number} cmaxTotalMic
+ */
+
+/**
+ * @typedef {Exposure & Profile} SimulationResult
+ */
+
+/**
+ * @typedef {Object} Profile
+ * @property {SimulationResult=} avibactam
+ * @property {Exposure} raw
+ * @property {SimulationPoint[]} pts
+ * @property {SimulationPoint[]} fpts
+ * @property {number} cminTime
+ * @property {number} cmaxTime
+ * @property {number} baseHL
+ * @property {number} clearance
  * @property {number} adjHL
  * @property {number} totalH
- * @property {number} cmaxMic
- * @property {number} cmaxTotalMic
  * @property {number} intH
  * @property {number} ssStart Start of the last complete maintenance interval (legacy name).
  * @property {ScheduleEntry[]} schedule

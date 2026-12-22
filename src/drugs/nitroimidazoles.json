@@ -11,7 +11,7 @@
     "fr": 0.10,
     "pb": 0.15,
     "pk": "Conc.-dep.",
-    "tgt": "Cmax/MIC + AUC/MIC",
+    "tgt": "Cmax total/MIC e AUC₂₄ total/MIC descritivas",
     "tl": null,
     "tt": "cmax",
     "col": "#eab308",
@@ -22,8 +22,8 @@
     "doses": [250, 500],
     "infP": [{"l": "30min", "v": 30}, {"l": "60min", "v": 60}],
     "std": "500mg 8/8h IV 30min",
-    "ren": [{"g": 0, "r": "Sem ajuste renal (metabolismo hepático >90%)"}],
-    "info": "Vd ≈ 0.75 L/kg · t½ ≈ 8h · Lig. prot. ~15% · Metabolismo hepático >90%<br><i>Lamp, Clin Pharmacokinet 1999</i>",
+    "ren": [{"g": 0, "r": "O modelo representa apenas o composto original."}],
+    "info": "<a href=\"https://www.medicines.org.uk/emc/product/1842/smpc\" target=\"_blank\" rel=\"noopener noreferrer\">monografia IV britânica, seção 5.2</a> · <a href=\"https://labeling.pfizer.com/ShowLabeling.aspx?id=16326\" target=\"_blank\" rel=\"noopener noreferrer\">bula norte-americana</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/15504841/\" target=\"_blank\" rel=\"noopener noreferrer\">Bacteroides com exposição simulada</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/15728145/\" target=\"_blank\" rel=\"noopener noreferrer\">distribuição muscular em choque séptico com ensaio de atividade in vitro</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/37226025/\" target=\"_blank\" rel=\"noopener noreferrer\">resultados de exposição fecal em infecção por C. difficile</a>",
     "warn": ""
   }
 }

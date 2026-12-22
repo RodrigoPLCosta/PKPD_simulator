@@ -33,7 +33,12 @@ describe('Observed maintenance intervals and steady-state exposure', () => {
     expect(r.schedule[6]).toEqual({ t: 68, d: 1000 });
     expect(r.ssStart).toBe(68);
     expect(r.pts.at(-1).x).toBe(76);
-    expect(r.cmin).toBeCloseTo(0.2, 1);
+    // At 0.25 L/kg, sum each 30-minute infusion's residual at hour 76.
+    const residual = (mg, t) => mg * (1 - 2 ** -0.5) / (0.5 * Math.LN2 * 17.5) * 2 ** (t + 0.5 - 76);
+    let expected = residual(1000, 68);
+    for (let t = 0; t <= 60; t += 12) expected += residual(loading, t);
+    expect(r.raw.cmin).toBeCloseTo(expected, 9);
+    expect(r.cmin).toBe(0.3);
     expect(r.pctMIC).toBeGreaterThan(50);
   });
 

@@ -10,8 +10,10 @@
     "hl": 1,
     "fr": 0.68,
     "pb": 0.30,
+    "activeFraction": 0.8888888888888888,
+    "activeName": "Piperacilina",
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 50%",
+    "tgt": "Piperacilina · fT>MIC ≥ 50% para Enterobacterales",
     "tl": null,
     "tt": "tmic",
     "col": "#fb923c",
@@ -21,9 +23,9 @@
     "ints": [6, 8],
     "doses": [2250, 3375, 4500],
     "infP": [{"l": "30min", "v": 30}, {"l": "IE 4h", "v": 240}, {"l": "IC", "v": null}],
-    "std": "4.5g 6/6h IV · Infusão estendida 3-4h recomendada",
+    "std": "4,5 g (4 g + 0,5 g) a cada 6 h, em 30 min",
     "ren": [{"g": 40, "r": "Dose padrão"}, {"g": 20, "r": "2.25g q6h ou 3.375g q8h"}, {"g": 0, "r": "2.25g q8h"}],
-    "info": "Pip 4g + Tazo 0.5g · Vd ≈ 0.24 L/kg · t½ ~1h · Lig. prot. ~30% · Elim. renal ~68%<br><i>Sörgel 1994</i>",
+    "info": "<a href=\"https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=d56a4cee-865c-4604-a3be-9cae7e06288c&amp;type=display\" target=\"_blank\" rel=\"noopener noreferrer\">bula IV, tabelas 7–8 e §12.3</a> · <a href=\"https://academic.oup.com/cid/article/77/11/1585/6674674\" target=\"_blank\" rel=\"noopener noreferrer\">racional de breakpoints para Enterobacterales</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/32482679/\" target=\"_blank\" rel=\"noopener noreferrer\">bacteremia por P. aeruginosa</a> · <a href=\"https://academic.oup.com/jac/article/79/5/946/7624703\" target=\"_blank\" rel=\"noopener noreferrer\">revisão de inibidores de beta-lactamase</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/38864155/\" target=\"_blank\" rel=\"noopener noreferrer\">BLING III, JAMA 2024</a>",
     "warn": ""
   },
   "ampicSulb": {
@@ -36,9 +38,11 @@
     "vdkg": 0.26,
     "hl": 1,
     "fr": 0.75,
-    "pb": 0.18,
+    "pb": 0.28,
+    "activeFraction": 0.6666666666666666,
+    "activeName": "Ampicilina",
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 50%",
+    "tgt": "Ampicilina · fT>MIC > 50% em estudo de voluntários",
     "tl": null,
     "tt": "tmic",
     "col": "#f97316",
@@ -48,9 +52,9 @@
     "ints": [6, 8],
     "doses": [1500, 3000],
     "infP": [{"l": "30min", "v": 30}, {"l": "IE 4h", "v": 240}],
-    "std": "3g 6/6h IV 30min",
+    "std": "3 g (2 g + 1 g) a cada 6 h, em 30 min",
     "ren": [{"g": 30, "r": "Dose padrão"}, {"g": 15, "r": "1.5-3g q12h"}, {"g": 5, "r": "1.5-3g q24h"}],
-    "info": "Amp 2g + Sulb 1g · Vd ~0.26 L/kg · t½ ≈ 1h · Lig. prot. ~18%<br><i>Foulds 1983</i>",
+    "info": "<a href=\"https://www.pfizermedical.com/unasyn/clinical-pharmacology\" target=\"_blank\" rel=\"noopener noreferrer\">bula de UNASYN</a> · <a href=\"https://www.accessdata.fda.gov/drugsatfda_docs/nda/pre96/050608Orig1s000rev.pdf#page=33\" target=\"_blank\" rel=\"noopener noreferrer\">dossiê farmacocinético da FDA</a> · <a href=\"https://www.pfizermedical.com/unasyn/description\" target=\"_blank\" rel=\"noopener noreferrer\">2 g de ampicilina e 1 g de sulbactam</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/41519407/\" target=\"_blank\" rel=\"noopener noreferrer\">estudo de microdiálise em voluntários, 2026</a> · <a href=\"https://www.idsociety.org/practice-guideline/amr-guidance/\" target=\"_blank\" rel=\"noopener noreferrer\">IDSA 2026, seção de CRAB</a>",
     "warn": ""
   },
   "oxacillin": {
@@ -65,7 +69,7 @@
     "fr": 0.45,
     "pb": 0.93,
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 50%",
+    "tgt": "fT>MIC ≥ 50% como referência mínima",
     "tl": null,
     "tt": "tmic",
     "col": "#ea580c",
@@ -76,8 +80,8 @@
     "doses": [500, 1000, 2000],
     "infP": [{"l": "30min", "v": 30}, {"l": "IC", "v": null}],
     "std": "2g 4/4h IV (infecções graves)",
-    "ren": [{"g": 0, "r": "Sem ajuste renal (eliminação hepática ~55%)"}],
-    "info": "Vd ≈ 0.21 L/kg · t½ ≈ 0.5h · Lig. prot. ~93% · Elim. renal ~45%, hepática ~55%<br><i>Nauta 1974</i>",
-    "warn": "Lig. proteica 93% — hipoalb. aumenta fração livre."
+    "ren": [{"g": 0, "r": "Efeito renal ilustrativo. A fração de depuração renal é incerta."}],
+    "info": "<a href=\"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=81e90279-9889-47bd-974b-334c181f295c\" target=\"_blank\" rel=\"noopener noreferrer\">bula IV</a> · <a href=\"https://www.mdpi.com/2079-6382/11/12/1736\" target=\"_blank\" rel=\"noopener noreferrer\">modelo populacional em infecções estafilocócicas</a>",
+    "warn": "A ligação de 93% representa uma hipótese alta. Com 86% de ligação, a fração livre duplicaria. O coeficiente renal de 45% é incerto."
   }
 }

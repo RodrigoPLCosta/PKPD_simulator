@@ -8,10 +8,11 @@
     "mic": 1,
     "vdkg": 0.5,
     "hl": 13,
-    "fr": 0.10,
+    "fr": 0.0404,
     "pb": 0.58,
+    "fixedClearance": true,
     "pk": "AUC-dep.",
-    "tgt": "AUCss 50-100 mg·h/L",
+    "tgt": "AUC₂₄,ss total de 50–100 mg·h/L como faixa proposta",
     "tl": null,
     "tt": "auc",
     "col": "#22d3ee",
@@ -23,8 +24,8 @@
     "infP": [{"l": "60min", "v": 60}],
     "mgkg": 1.25,
     "std": "1.5-2.5 mg/kg/dia div. 12/12h · Loading: 2-2.5 mg/kg",
-    "ren": [{"g": 0, "r": "NÃO ajustar pela TFG — eliminação NÃO-renal"}],
-    "info": "Vd ≈ 0.5 L/kg · t½ ≈ 11-15h · Lig. prot. ~58% · <b>Eliminação NÃO-RENAL</b><br><i>Sandri et al. AAC 2013</i>",
-    "warn": "NÃO ajustar pela TFG."
+    "ren": [{"g": 0, "r": "Não ajustar pela TFG neste modelo. A excreção urinária é pequena."}],
+    "info": "<a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC8908148/\" target=\"_blank\" rel=\"noopener noreferrer\">revisão sistemática de modelos populacionais</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/23697744/\" target=\"_blank\" rel=\"noopener noreferrer\">Sandri et al., Clinical Infectious Diseases, 2013</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC7437259/\" target=\"_blank\" rel=\"noopener noreferrer\">consenso internacional</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10260281/\" target=\"_blank\" rel=\"noopener noreferrer\">consenso chinês de monitorização</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/40047414/\" target=\"_blank\" rel=\"noopener noreferrer\">coorte prospectiva multicêntrica de 2025</a>",
+    "warn": "Sandri et al. observaram recuperação urinária mediana de 4,04% e associação desprezível entre depuração e função renal. A depuração simulada independe da TFG."
   }
 }

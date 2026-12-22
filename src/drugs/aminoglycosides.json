@@ -11,7 +11,7 @@
     "fr": 0.95,
     "pb": 0.05,
     "pk": "Conc.-dep.",
-    "tgt": "fCmax/MIC ≥ 8-10",
+    "tgt": "Cmax total/MIC de 8–10 como referência histórica",
     "tl": null,
     "tt": "cmax",
     "col": "#14b8a6",
@@ -22,10 +22,10 @@
     "doses": [500, 750, 1000, 1500],
     "infP": [{"l": "30min", "v": 30}, {"l": "60min", "v": 60}],
     "mgkg": 20,
-    "std": "15-20 mg/kg dose única diária · Pico alvo: 56-64 mg/L",
+    "std": "Exemplo de dose única diária de 15–20 mg/kg",
     "ren": [{"g": 60, "r": "Dose padrão com TDM"}, {"g": 40, "r": "Dose padrão, intervalo 36-48h"}, {"g": 20, "r": "Dose padrão, intervalo 48h + TDM"}],
-    "info": "Vd ≈ 0.25 L/kg · t½ ≈ 2-3h · Lig. prot. ~5% · Elim. renal ~95%<br><i>Bauer 1983; Taccone 2010</i>",
-    "warn": "Usar peso ajustado em obesos: IBW + 0.4×(TBW-IBW)."
+    "info": "<a href=\"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=840ba25a-d60c-4f0d-a084-71b0c68237df\" target=\"_blank\" rel=\"noopener noreferrer\">bula IV, farmacologia clínica</a> · <a href=\"https://link.springer.com/content/pdf/10.1007/s00134-020-06050-1.pdf#page=8\" target=\"_blank\" rel=\"noopener noreferrer\">posicionamento internacional para adultos críticos, 2020</a> · <a href=\"https://australianprescriber.tg.org.au/articles/aminoglycosides-an-update-on-indications-dosing-and-monitoring.html\" target=\"_blank\" rel=\"noopener noreferrer\">revisão australiana de 2025</a> · <a href=\"https://academic.oup.com/ofid/article/12/12/ofaf426/8343495\" target=\"_blank\" rel=\"noopener noreferrer\">análise de critérios USCAST, 2025</a> · <a href=\"https://www.idsociety.org/globalassets/idsa/practice-guidelines/amr-guidance/5.0/amr-guidance-supplemental-material.pdf#page=1\" target=\"_blank\" rel=\"noopener noreferrer\">suplemento da IDSA 2026, p. 1</a>",
+    "warn": "O simulador usa o peso informado, sem correção automática para obesidade."
   },
   "gentamicin": {
     "l": "Gentamicina",
@@ -39,7 +39,7 @@
     "fr": 0.95,
     "pb": 0.05,
     "pk": "Conc.-dep.",
-    "tgt": "fCmax/MIC ≥ 8-10",
+    "tgt": "Cmax total/MIC de 8–10 como referência histórica",
     "tl": null,
     "tt": "cmax",
     "col": "#0d9488",
@@ -52,7 +52,7 @@
     "mgkg": 7,
     "std": "5-7 mg/kg dose única diária",
     "ren": [{"g": 60, "r": "Dose padrão com TDM"}, {"g": 40, "r": "Dose padrão q36-48h + TDM"}, {"g": 20, "r": "Dose padrão q48h + TDM"}],
-    "info": "Vd ≈ 0.25 L/kg · t½ ≈ 2-3h · Lig. prot. ~5% · Elim. renal ~95%<br><i>Barclay, AAC 1999</i>",
-    "warn": "Usar peso ajustado em obesos."
+    "info": "<a href=\"https://www.medicines.org.uk/emc/product/15144/smpc\" target=\"_blank\" rel=\"noopener noreferrer\">monografia da formulação IV, seção 5.2</a> · <a href=\"https://link.springer.com/content/pdf/10.1007/s00134-020-06050-1.pdf#page=8\" target=\"_blank\" rel=\"noopener noreferrer\">posicionamento para adultos críticos, 2020</a> · <a href=\"https://australianprescriber.tg.org.au/articles/aminoglycosides-an-update-on-indications-dosing-and-monitoring.html\" target=\"_blank\" rel=\"noopener noreferrer\">revisão australiana de 2025</a> · <a href=\"https://www.idsociety.org/globalassets/idsa/practice-guidelines/amr-guidance/5.0/amr-guidance-supplemental-material.pdf#page=3\" target=\"_blank\" rel=\"noopener noreferrer\">suplemento da IDSA 2026, p. 3</a>",
+    "warn": "O simulador usa o peso informado, sem correção automática para obesidade."
   }
 }
