@@ -58,19 +58,21 @@ function createTimeSlider(scale, pushUndo) {
 function positionMarks({ group, marks }) {
   const width = group.clientWidth;
   if (!width) return;
+  const inset = parseFloat(getComputedStyle(group).marginLeft) || 8;
+  const rowHeight = Math.max(34, inset * 4.25);
   const rows = [];
   for (const { button, ratio } of marks) {
     const x = width * ratio;
     const half = button.offsetWidth / 2;
-    const left = Math.max(half - 6, Math.min(x, width - half + 6));
+    const left = Math.max(half - inset + 2, Math.min(x, width - half + inset - 2));
     let row = rows.findIndex(end => end + 4 < left - half);
     if (row < 0) row = rows.length;
     rows[row] = left + half;
     button.style.left = left + 'px';
-    button.style.top = row * 34 + 'px';
+    button.style.top = row * rowHeight + 'px';
     button.style.setProperty('--tick', (half + x - left) + 'px');
   }
-  group.style.height = rows.length * 34 + 'px';
+  group.style.height = rows.length * rowHeight + 'px';
 }
 
 let scales = [];
@@ -116,7 +118,7 @@ export function refreshScales() {
       slider.value = Math.round(ratio * 10000);
       slider.setAttribute('aria-valuetext', input.value + (input.id === 'int' ? ' h' : ' min'));
     }
-    input.parentElement.style.setProperty('--progress', 'calc(' + ratio * 100 + '% + ' + (8 - ratio * 16) + 'px)');
+    input.parentElement.style.setProperty('--progress', 'calc(' + ratio * 100 + '% + ' + (1 - ratio * 2) + ' * var(--s2))');
     if (group) {
       for (const mark of scale.marks) mark.ratio = fraction(mark.value);
       positionMarks(scale);

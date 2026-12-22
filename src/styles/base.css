@@ -1,3 +1,29 @@
+/* One step from 1280×720 to 1920×1080, another to 2560×1440.
+   Use the limiting dimension so short, wide windows retain usable space. */
+@media (min-width: 1101px) {
+  :root {
+    --viewport-step: calc(min(2.5vw, 4.444444vh) / 16);
+    --medium: clamp(0rem, var(--viewport-step) - .125rem, .0625rem);
+    --large: clamp(0rem, var(--viewport-step) - .1875rem, .0625rem);
+    --caption: calc(.75rem + var(--medium) + 2 * var(--large));
+    --body: calc(.875rem + var(--medium) + 3 * var(--large));
+    --label: calc(1rem + 2 * var(--medium) + 3 * var(--large));
+    --title: calc(1.25rem + 2 * var(--medium) + 4 * var(--large));
+    --value: calc(1.5rem + 4 * var(--medium) + 6 * var(--large));
+    --sidebar: calc(20rem + 60 * var(--medium) + 80 * var(--large));
+    --control: calc(2rem + 6 * var(--medium) + 8 * var(--large));
+    --s1: calc(.25rem + .4 * var(--medium) + .8 * var(--large));
+    --s2: calc(2 * var(--s1));
+    --s3: calc(3 * var(--s1));
+    --s4: calc(4 * var(--s1));
+    --s6: calc(6 * var(--s1));
+    --s8: calc(8 * var(--s1));
+  }
+  .ly .sb { padding-inline: min(var(--s6), var(--s4) + 10 * var(--medium)) }
+  .sc-row .sc-btn { padding-inline: min(var(--s2), var(--s1) + 5 * var(--medium)) }
+  svg.ic { width: var(--s4); height: var(--s4) }
+}
+
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body {
@@ -18,7 +44,7 @@ button, input, select {
   min-width: 0;
   padding: var(--s1) var(--s2);
 }
-button, select { min-height: 36px; cursor: pointer }
+button, select { min-height: var(--control, 36px); cursor: pointer }
 button {
   display: inline-flex;
   align-items: center;
@@ -62,9 +88,9 @@ svg { flex: none; vertical-align: middle }
   padding-left: var(--s3);
   border-left: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
-.tb button { min-width: 36px }
+.tb button { min-width: var(--control, 36px) }
 .fab-params, .sb-overlay { display: none }
-.ly { display: grid; grid-template-columns: 352px minmax(0,1fr) }
+.ly { display: grid; grid-template-columns: var(--sidebar, 352px) minmax(0,1fr) }
 .sb {
   align-self: start;
   position: sticky;

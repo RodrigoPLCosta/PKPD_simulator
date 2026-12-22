@@ -27,14 +27,14 @@
 }
 .drug-search-wrap { position: relative; min-width: 0 }
 .drug-search-icon { position: absolute; left: var(--s2); top: 50%; transform: translateY(-50%); pointer-events: none }
-.drug-search { padding-left: var(--s8); width: 100%; min-height: 40px }
+.drug-search { padding-left: var(--s8); width: 100%; min-height: max(40px, var(--control, 40px)) }
 #class-tabs { padding-inline: var(--s1); font-size: var(--body) }
 .dg, #empty-search { grid-column: 1 / -1 }
 .dg { max-height: min(36dvh, 280px); overflow-y: auto; padding: var(--s1); scroll-padding: var(--s1) }
 .dg:not(:has(.drug-row:not([hidden]))) { display: none }
 .drug-row { gap: var(--s1) }
 .db { flex: 1; justify-content: start }
-.db-fav { width: 40px }
+.db-fav { width: calc(10 * var(--s1)) }
 .sc-row { flex-wrap: wrap; gap: var(--s1) }
 .sc-btn {
   flex: auto;
@@ -43,7 +43,7 @@
 }
 .sc-btn { font-size: var(--caption) }
 .cr + .cr, .ld-section, .ld-content { margin-top: var(--s3) }
-.ch { min-height: 36px }
+.ch { min-height: var(--control, 36px) }
 .cl { flex: 1 }
 .ci {
   appearance: none;
@@ -52,7 +52,7 @@
   width: 5em;
   border: none;
   padding: 0;
-  min-height: 34px;
+  min-height: var(--control, 34px);
   font-weight: 600;
   color: var(--accent);
 }
@@ -64,12 +64,12 @@
 .renal-pill:not([data-status=ok]) { color: var(--alert) }
 .ld-toggle { padding-inline: 0; color: var(--accent) }
 .ld-toggle.open .ld-arrow { transform: rotate(90deg) }
-.track { position: relative; height: 32px }
+.track { position: relative; height: var(--control, 32px) }
 .track::before, .track::after {
   content: "";
   position: absolute;
-  height: 4px;
-  top: calc(50% - 2px);
+  height: var(--s1);
+  top: calc(50% - var(--s1) / 2);
   border-radius: 4px;
   width: 100%;
   background: color-mix(in srgb, var(--ink) 14%, transparent);
@@ -89,16 +89,16 @@
 }
 .track input::-webkit-slider-thumb {
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: var(--s4);
+  height: var(--s4);
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid var(--paper);
   box-shadow: 0 0 0 1px var(--accent);
 }
 .track input::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: calc(var(--s4) - 4px);
+  height: calc(var(--s4) - 4px);
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid var(--paper);
@@ -110,8 +110,8 @@
   transform: translateX(-50%);
   white-space: nowrap;
   padding-inline: var(--s1);
-  min-width: 40px;
-  min-height: 28px;
+  min-width: calc(10 * var(--s1));
+  min-height: calc(7 * var(--s1));
   font-size: var(--caption);
 }
 .marks button::before {
@@ -120,7 +120,7 @@
   bottom: 100%;
   left: var(--tick);
   width: 1px;
-  height: 6px;
+  height: calc(1.5 * var(--s1));
   background: currentColor;
   opacity: .45;
 }

@@ -14,7 +14,7 @@
   position: relative;
   border-radius: 6px;
   min-width: 0;
-  min-height: 39px;
+  min-height: var(--control, 39px);
   gap: var(--s1);
   font-size: var(--caption);
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
@@ -30,12 +30,12 @@
 }
 .cv-chev { flex: none; pointer-events: none }
 #chart-view + .cv-chev { position: absolute; right: 0 }
-.cv-chev svg { width: 16px; height: 16px }
+.cv-chev svg { width: var(--s4); height: var(--s4) }
 #target-context { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100% }
 #model-note:not(:empty), .clg, .cmp-bar:has(.tag-saved:not([hidden])) { margin-top: var(--s2) }
 .clg { flex-wrap: wrap; gap: var(--s1) var(--s4) }
 .clg > span { gap: var(--s1) }
-.ll, .ld, .la { width: 16px; color: var(--accent) }
+.ll, .ld, .la { width: var(--s4); color: var(--accent) }
 .ll { height: 3px; background: currentColor }
 .ld { border-top: 2px dashed }
 .la { height: 10px; background: color-mix(in srgb, var(--accent) 20%, transparent); border: 1px solid }
@@ -44,9 +44,9 @@
 #lg-free .ld { color: var(--ink) }
 #lg-avi .ld { color: var(--success); border-top-style: dotted }
 #lg-cmp-item .ld { border-top-style: solid; color: var(--ink) }
-.dose-mark { width: 7px; height: 7px; border-radius: 50% }
+.dose-mark { width: .58em; height: .58em; border-radius: 50% }
 /* Reserve space for results and collapsed sections without resizing when opened. */
-.cw { position: relative; height: max(320px, min(52vh, 32vw), 100dvh - 34rem) }
+.cw { position: relative; height: max(320px, min(52vh, 32vw), 100dvh - 34 * var(--s4)) }
 .ms {
   display: grid;
   grid-template-columns: 1.4fr 1.2fr repeat(4, minmax(0,1fr));
@@ -68,7 +68,7 @@ sub { line-height: 0 }
   display: none;
   position: absolute;
   bottom: 100%;
-  width: min(240px, 78vw);
+  width: min(18em, 78vw);
   padding: var(--s3);
   background: var(--paper);
   border: 1px solid;
@@ -89,7 +89,7 @@ sub { line-height: 0 }
   display: flex;
   gap: var(--s2);
   align-items: center;
-  min-height: 44px;
+  min-height: calc(11 * var(--s1));
   cursor: pointer;
   list-style: none;
   color: var(--accent);
@@ -101,7 +101,7 @@ sub { line-height: 0 }
 .education :is(p, #info-model) { max-width: 95ch; overflow-wrap: anywhere }
 .education p + p, #info-model, #info-model + p, .pk-tgt, .warn-model { margin-top: var(--s2) }
 .explanation span[style*="color"] { color: var(--alert) !important; font-weight: 600 }
-.pk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); margin-top: var(--s2) }
+.pk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: var(--s3); margin-top: var(--s2) }
 .pk-title, .pk-v { font-weight: 600 }
 
 @media (max-width: 1240px) {
