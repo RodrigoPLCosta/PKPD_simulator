@@ -6,12 +6,13 @@
     "int": 12,
     "inf": 60,
     "mic": 2,
-    "vdkg": 0.6,
-    "hl": 5,
-    "fr": 0.30,
+    "vdkg": 0.7,
+    "hl": 4.6022,
+    "fr": 0.3252032520325203,
     "pb": 0.31,
+    "clPerKg": 0.10542857142857143,
     "pk": "AUC-dep.",
-    "tgt": "AUC/MIC ≥ 80-120",
+    "tgt": "AUC₂₄ total/MIC de 80–120",
     "tl": null,
     "tt": "auc",
     "col": "#06b6d4",
@@ -22,8 +23,8 @@
     "doses": [300, 600],
     "infP": [{"l": "60min", "v": 60}, {"l": "2h", "v": 120}],
     "std": "600mg 12/12h IV 60min ou VO",
-    "ren": [{"g": 0, "r": "Sem ajuste renal (eliminação 70% metabólica)"}],
-    "info": "Vd ≈ 0.6 L/kg · t½ ≈ 5h · Lig. prot. ~31% · Elim. 30% renal, 70% metabólica<br><i>Stalker 2003</i>",
+    "ren": [{"g": 0, "r": "Os metabólitos não estão representados na curva."}],
+    "info": "<a href=\"https://labeling.pfizer.com/ShowLabeling.aspx?id=649\" target=\"_blank\" rel=\"noopener noreferrer\">bula de Zyvox, seção 12.3</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/36565357/\" target=\"_blank\" rel=\"noopener noreferrer\">revisão sistemática de farmacocinética</a> · <a href=\"https://link.springer.com/article/10.1007/s00134-025-07889-y\" target=\"_blank\" rel=\"noopener noreferrer\">síntese de 2025 em pacientes críticos</a> · <a href=\"https://www.frontiersin.org/journals/public-health/articles/10.3389/fpubh.2022.967311/full\" target=\"_blank\" rel=\"noopener noreferrer\">consenso de 2022</a>",
     "warn": ""
   }
 }

@@ -11,7 +11,7 @@
     "fr": 0.85,
     "pb": 0.20,
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 60-70%",
+    "tgt": "fT>MIC > 60% em estudo de P. aeruginosa",
     "tl": null,
     "tt": "tmic",
     "col": "#a855f7",
@@ -23,7 +23,7 @@
     "infP": [{"l": "30min", "v": 30}, {"l": "IE 3h", "v": 180}, {"l": "IC", "v": null}],
     "std": "2g 8/8h IV 30min · Infusão estendida 3-4h recomendada em graves",
     "ren": [{"g": 60, "r": "Dose padrão"}, {"g": 30, "r": "1-2g q12h"}, {"g": 10, "r": "0.5-1g q12h"}, {"g": 0, "r": "0.5-1g q24h"}],
-    "info": "Vd ≈ 0.26 L/kg · t½ ≈ 2h · Lig. prot. ~20% · Elim. renal ~85%<br><i>Pais et al. Clin Pharmacokinet 2022</i>",
+    "info": "<a href=\"https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=80b4c811-4a71-47fb-8565-85ce9d0f782c&amp;type=pdf#page=17\" target=\"_blank\" rel=\"noopener noreferrer\">Bula da cefepima, §12.3</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/20038614/\" target=\"_blank\" rel=\"noopener noreferrer\">Crandon et al., 2010</a>",
     "warn": "Neurotoxicidade (NCSE) em acúmulo por DRC — monitorar."
   },
   "ceftazidime": {
@@ -33,12 +33,12 @@
     "int": 8,
     "inf": 30,
     "mic": 8,
-    "vdkg": 0.3,
+    "vdkg": 0.21,
     "hl": 2,
     "fr": 0.85,
-    "pb": 0.15,
+    "pb": 0.1,
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 50-70%",
+    "tgt": "fT>MIC ≥ 50% na faixa experimental de 50–70%",
     "tl": null,
     "tt": "tmic",
     "col": "#c084fc",
@@ -50,7 +50,7 @@
     "infP": [{"l": "30min", "v": 30}, {"l": "IE 3h", "v": 180}, {"l": "IC", "v": null}],
     "std": "2g 8/8h IV 30min",
     "ren": [{"g": 50, "r": "Dose padrão"}, {"g": 30, "r": "1g q12h"}, {"g": 15, "r": "500mg q12h"}, {"g": 0, "r": "500mg q24h"}],
-    "info": "Vd ≈ 0.3 L/kg · t½ ≈ 2h · Lig. prot. ~17% · Elim. renal ~85%<br><i>Richards, J Antimicrob Chemother 1985</i>",
+    "info": "<a href=\"https://www.medicines.org.uk/emc/product/101531/smpc\" target=\"_blank\" rel=\"noopener noreferrer\">Ficha técnica, §5.2</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/11004326/\" target=\"_blank\" rel=\"noopener noreferrer\">estudo farmacocinético em trauma</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10566322/\" target=\"_blank\" rel=\"noopener noreferrer\">50–70% abrangem referências experimentais de cefalosporinas</a>",
     "warn": ""
   },
   "ceftazAvi": {
@@ -60,12 +60,24 @@
     "int": 8,
     "inf": 120,
     "mic": 8,
-    "vdkg": 0.31,
-    "hl": 2.7,
+    "vdkg": 0.24285714285714285,
+    "hl": 1.71771,
     "fr": 0.80,
     "pb": 0.10,
+    "activeFraction": 0.8,
+    "activeName": "Ceftazidima",
+    "avibactam": {
+      "activeName": "Avibactam",
+      "activeFraction": 0.2,
+      "vdkg": 0.31714285714285717,
+      "clPerKg": 0.18714285714285714,
+      "pb": 0.07,
+      "fr": 0.85,
+      "hl": 2.71
+    },
+    "clPerKg": 0.098,
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 50%",
+    "tgt": "Ceftazidima livre acima da MIC por ≥50% do intervalo e avibactam livre acima de 1 mg/L por ≥50%",
     "tl": null,
     "tt": "tmic",
     "col": "#e879f9",
@@ -77,7 +89,7 @@
     "infP": [{"l": "2h", "v": 120}],
     "std": "2.5g (2g/0.5g) 8/8h IV 2h",
     "ren": [{"g": 50, "r": "Dose padrão"}, {"g": 30, "r": "1.25g q8h"}, {"g": 15, "r": "0.94g q12h"}, {"g": 5, "r": "0.94g q24h"}],
-    "info": "Ceftaz 2g + Avi 0.5g · Vd ≈ 0.31 L/kg · t½ ceftaz 2.7h · Lig. prot. ~10% · Infusão padrão: 2h<br><i>Shields, AAC 2017</i>",
+    "info": "<a href=\"https://dailymed.nlm.nih.gov/dailymed/getFile.cfm?name=AVYCAZ&amp;setid=d9c2803f-dc9c-4b19-b4a3-8303bc8c15fd#page=23\" target=\"_blank\" rel=\"noopener noreferrer\">AVYCAZ, §12.3</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC6440567/\" target=\"_blank\" rel=\"noopener noreferrer\">Modelagem populacional e alvos conjuntos</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/30670413/\" target=\"_blank\" rel=\"noopener noreferrer\">validação em adultos</a>",
     "warn": ""
   },
   "ceftriaxone": {
@@ -90,9 +102,10 @@
     "vdkg": 0.14,
     "hl": 8,
     "fr": 0.50,
-    "pb": 0.90,
+    "pb": 0.95,
+    "bindingPoints": [[25, 0.95], [300, 0.85]],
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 60%",
+    "tgt": "fT>MIC ≥ 60% como exemplo da classe",
     "tl": null,
     "tt": "tmic",
     "col": "#f472b6",
@@ -104,7 +117,7 @@
     "infP": [{"l": "30min", "v": 30}],
     "std": "1-2g 24/24h IV · 2g 12/12h para meningite",
     "ren": [{"g": 0, "r": "Sem ajuste renal (eliminação biliar ~50%)"}],
-    "info": "Vd ≈ 0.14 L/kg · t½ ≈ 6-9h · Lig. prot. ~83-96% · Elim. renal ~50% / biliar ~50%<br><i>Patel 1984</i>",
-    "warn": "Lig. proteica muito alta — hipoalb. altera PK significativamente."
+    "info": "<a href=\"https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=consumer&amp;setid=365fc265-8e6c-432f-9fda-911f5f7fb451\" target=\"_blank\" rel=\"noopener noreferrer\">Bula da ceftriaxona, farmacologia clínica</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10566322/\" target=\"_blank\" rel=\"noopener noreferrer\">faixa experimental da classe</a>",
+    "warn": "Ligação aproximada entre 95% e 85%. A curva plasmática não mede exposição liquórica."
   }
 }

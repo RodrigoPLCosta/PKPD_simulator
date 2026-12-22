@@ -3,6 +3,7 @@
  * This is the "glue" module that connects UI inputs to the PK engine.
  */
 import { D, SCENARIOS } from '../drugs/index.js';
+import { targetOptions, displayTrough } from '../engine/pkpdTargets.js';
 import { simulate } from '../engine/pkEngine.js';
 import { classifyGFR, renalRec } from '../engine/renalAdjust.js';
 import { updateChart } from './chart.js';
@@ -38,7 +39,8 @@ function getRenalPillState(drug, gfr) {
   if (rec && (gfr < 90 || universalRule)) desc = rec;
   else if (cls.t === 'ARC') desc = 'Clearance aumentado pode reduzir a exposição no modelo.';
   else desc = 'Sem ajuste de dose recomendado';
-  return { level, label: cls.t, desc };
+  const label = cls.t.startsWith('DRC') || cls.t.startsWith('G5') ? 'Reduzida' : cls.t;
+  return { level, label, desc };
 }
 
 /**
@@ -62,6 +64,7 @@ let activeDrugSearch = '';
 const ldToggle = document.getElementById('ld-toggle');
 const ldContent = document.getElementById('ld-content');
 const scEl = document.getElementById('scenarios');
+const targetSelect = document.getElementById('target-context');
 
 // Dose formatting
 function formatDose(mg) { return mg >= 1000 ? (mg / 1000) + 'g' : mg + 'mg'; }
@@ -87,6 +90,7 @@ function setLoadingDoseVisibility(isOpen) {
 function getCurrentUIState() {
   return {
     sel,
+    targetContext: targetSelect.value,
     scenario: scEl.querySelector('.active')?.textContent,
     dose: parseFloat(document.getElementById('dose-n').value) || 0,
     int: parseFloat(document.getElementById('int-n').value) || 0,
@@ -101,6 +105,7 @@ function getCurrentUIState() {
   };
 }
 function applyUIState(state) {
+  if (state.targetContext) targetSelect.value = state.targetContext;
   document.getElementById('dose').value = state.dose;
   document.getElementById('dose-n').value = state.dose;
   document.getElementById('int').value = state.int;
@@ -249,6 +254,9 @@ function updateMgKgDose() {
 function selectDrug(k) {
   sel = k;
   const d = D[k];
+  const options = targetOptions(k, d);
+  targetSelect.replaceChildren(...options.map(({ id, label }) => new Option(label, id)));
+  document.getElementById('target-control').hidden = options.length < 2;
   document.getElementById('selected-drug-name').textContent = d.l;
   const catEl = document.getElementById('selected-drug-cat');
   if (catEl) catEl.textContent = d.cat;
@@ -290,7 +298,7 @@ function selectDrug(k) {
   document.getElementById('ch-t').textContent = d.l;
   document.getElementById('ch-s').textContent = d.cat;
   document.getElementById('std-ref').style.display = 'block';
-  document.getElementById('std-ref').innerHTML = '<b>Posologia padrão:</b> ' + d.std;
+  document.getElementById('std-ref').innerHTML = '<b>Exemplo</b> · ' + d.std.replace(/^Exemplo (de )?/i, '');
   document.getElementById('dg').querySelectorAll('.db').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); });
   applyUIState(nextState);
   update();
@@ -330,6 +338,32 @@ function updateEdited() {
   update();
 }
 
+function modelNote(drug, state, result, metric) {
+  const notes = [];
+  if (drug.activeFraction) {
+    const active = mg => Number((mg * drug.activeFraction).toFixed(2));
+    const attack = state.ld ? ` Ataque de ${active(state.ld)} mg por dose do mesmo componente.` : '';
+    if (result.avibactam) {
+      const split = mg => `${active(mg)} mg de ceftazidima + ${Number((mg * drug.avibactam.activeFraction).toFixed(2))} mg de avibactam`;
+      notes.push(`Manutenção · ${split(state.dose)}.`);
+      if (state.ld) notes.push(`Ataque · ${split(state.ld)} por dose.`);
+    } else notes.push(`Curva parcial de ${drug.activeName}. Dos ${state.dose} mg da associação, ${active(state.dose)} mg correspondem ao componente simulado.${attack}`);
+  }
+  if (result.avibactam && state.targetContext !== 'joint') notes.push('Curva de ceftazidima isolada.');
+  if (metric.card === 'tmic') notes.push(`Intervalo avaliado de ${result.ssStart} a ${result.cminTime} h.`);
+  if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
+  if (drug.noFree) notes.push('Curva total ilustrativa. A fração livre não é estimada para a formulação lipossomal.');
+  if (state.sel === 'voriconazole') notes.push('Curva ilustrativa. O modelo linear não reproduz o metabolismo saturável.');
+  if (state.sel === 'teicoplanin') notes.push(`Vale simulado na hora ${result.cminTime}. O equilíbrio não é garantido.`);
+  if (metric.field === 'maintenancePeakMic' && result.maintenancePeak != null) {
+    notes.push(`Pico de manutenção ao fim da infusão de ${state.inf} min · ${result.maintenancePeak} mg/L.`);
+  }
+  if (metric.card === 'auc' && metric.field !== 'aucSS24') {
+    notes.push(`AUC ${metric.free ? 'livre' : 'total'} observada de ${result.totalH - 24} a ${result.totalH} h.`);
+  }
+  return notes.join(' ');
+}
+
 // ─── Main update ───
 let displayedSimulation;
 function update() {
@@ -353,25 +387,32 @@ function update() {
   document.getElementById('m-class').textContent = drug.pk;
   document.getElementById('m-class-s').textContent = familyForCat(drug.cat);
   document.getElementById('m-cmax').innerHTML = r.cmax + ' <span class="mu">mg/L</span>';
-  document.getElementById('m-cmin').innerHTML = r.cmin + ' <span class="mu">mg/L</span>';
-  document.getElementById('m-tmic').innerHTML = r.pctMIC + '<span class="mu">%</span>';
-  const metric = primaryMetric(sel, drug, r);
-  const auc = drug.tt === 'auc' ? metric : { label: 'AUC₂₄/MIC', value: r.aucMic, unit: '' };
-  const peak = drug.tt === 'cmax' ? metric : { label: 'fCmax/MIC', value: r.cmaxMic };
+  document.getElementById('m-cmin').innerHTML = displayTrough(sel, drug, r, state.targetContext) + ' <span class="mu">mg/L</span>';
+  const context = state.targetContext;
+  targetSelect.title = targetSelect.selectedOptions[0]?.textContent || '';
+  const metric = primaryMetric(sel, drug, r, context);
+  const auc = metric.card === 'auc' ? metric : { label: 'AUC₂₄/MIC', value: r.aucMic };
+  const peak = metric.card === 'cmaxmic' ? metric : { label: 'Cmax/MIC', value: r.cmaxTotalMic };
+  const time = metric.card === 'tmic' ? metric : { label: 'fT>MIC', value: r.pctMIC };
+  document.getElementById('mc-tmic').hidden = !!drug.noFree;
+  document.querySelector('#mc-tmic .ml').textContent = time.label;
+  document.getElementById('m-tmic').innerHTML = drug.noFree ? '' : time.value + '<span class="mu">%</span>';
+  document.querySelector('#mc-tmic .tip').textContent =
+    `Tempo acima de ${metric.multiplier === 4 ? '4 × a MIC' : 'uma MIC'} com concentração livre no intervalo de ${r.ssStart} a ${r.cminTime} h.`;
   document.querySelector('#mc-auc .ml').textContent = auc.label;
   document.getElementById('m-aucmic').innerHTML = auc.value + (auc.unit ? ` <span class="mu">${auc.unit}</span>` : '');
-  document.querySelector('#mc-auc .tip').textContent = sel === 'polymyxinB'
-    ? 'Exposição média em 24 h no equilíbrio, estimada pela dose de manutenção e pelo clearance. Independe da MIC e do ataque.'
-    : 'Área sob a curva de concentração total nas últimas 24 h simuladas, dividida pela MIC.';
+  document.querySelector('#mc-auc .tip').textContent = auc.field === 'aucSS24'
+    ? 'Exposição média diária em equilíbrio, estimada pela dose de manutenção e pelo clearance.'
+    : `Área sob a curva ${auc.free ? 'livre' : 'total'} de ${r.totalH - 24} a ${r.totalH} h${auc.absolute ? '.' : ', dividida pela MIC.'}`;
   document.querySelector('#mc-cmaxmic .ml').textContent = peak.label;
-  document.getElementById('m-cmaxmic').textContent = peak.value;
-  document.querySelector('#mc-cmaxmic .tip').textContent = peak.label.startsWith('f')
-    ? 'Pico da concentração livre dividido pela MIC.'
-    : 'Pico da concentração total dividido pela MIC.';
+  document.getElementById('m-cmaxmic').textContent = peak.value ?? '—';
+  document.querySelector('#mc-cmaxmic .tip').textContent = peak.field === 'maintenancePeakMic'
+    ? 'Concentração total ao fim da infusão do último ciclo completo de manutenção, dividida pela MIC.'
+    : 'Pico total de toda a simulação, incluindo o ataque, dividido pela MIC.';
 
-  const cards = { tmic: 'tmic', auc: 'auc', cmax: 'cmaxmic', trough: 'cmin' };
-  for (const [type, id] of Object.entries(cards)) {
-    const active = drug.tt === type;
+  document.getElementById('model-note').textContent = modelNote(drug, state, r, metric);
+  for (const id of ['tmic', 'auc', 'cmaxmic', 'cmin']) {
+    const active = metric.card === id;
     document.getElementById('mc-' + id).classList.toggle('primary', active);
     document.getElementById('m-' + id + '-s').innerHTML = active ? renderStatusBadge(metric.status) : '';
   }
@@ -385,15 +426,15 @@ function update() {
   document.querySelectorAll('.mv').forEach(function (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
 
   // Clinical summary cards + tabbed deep-dive
-  updateClinicalCards(sel, drug, r, gfr);
-  updateClinicalTabs(sel, drug, r, gfr);
+  updateClinicalCards(sel, drug, r, gfr, context);
+  updateClinicalTabs(sel, drug, r, gfr, context);
 
   // Chart
   document.getElementById('lg-cmp-item').style.display = cmpData ? 'flex' : 'none';
   const viewSel = document.getElementById('chart-view');
   const viewVal = viewSel ? viewSel.value : 'auto';
   const viewMaxH = viewVal === 'auto' ? null : parseInt(viewVal, 10);
-  updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH);
+  updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH, context);
 }
 
 // ─── Undo system ───
@@ -405,8 +446,7 @@ const undoBtn = document.getElementById('btn-undo');
 function captureState() {
   return cloneUIState(getCurrentUIState());
 }
-function pushUndo() {
-  const st = captureState();
+function pushUndo(st = captureState()) {
   if (undoStack.length > 0 && uiStatesEqual(undoStack[undoStack.length - 1], st)) return;
   undoStack.push(st);
   if (undoStack.length > MAX_UNDO) undoStack.shift();
@@ -519,7 +559,7 @@ export function initControls() {
       if (!_restoringUndo) pushUndo();
       const currentState = getCurrentUIState();
       const defaultState = getDefaultDrugState(s.d, D[s.d], currentState.wt, { gfr: currentState.gfr });
-      const scenarioState = { ...applyScenarioPatch(defaultState, s.p), scenario: s.l };
+      const scenarioState = { ...applyScenarioPatch(defaultState, s.p), scenario: s.l, targetContext: currentState.targetContext };
       selectDrug(s.d);
       applyUIState(scenarioState);
       update();
@@ -608,8 +648,9 @@ export function initControls() {
     const loading = ld && ldc
       ? `ataque de ${ldc} × ${ld} mg` + (ldc > 1 ? ` a cada ${ldi} h` : '')
       : 'sem ataque';
-    const label = `${D[state.sel].l} ${dose} mg a cada ${interval} h · infusão de ${inf} min · ${wt} kg · TFG ${gfr} mL/min · ${loading}`;
-    cmpData = { pts: result.pts, cmax: result.cmax, label };
+    const label = `${D[state.sel].l} ${dose} mg a cada ${interval} h · infusão de ${inf} min · ${wt} kg · função renal ${gfr} mL/min · ${loading}`;
+    const component = D[state.sel].activeName;
+    cmpData = { pts: result.pts, cmax: result.cmax, label: component ? label + ' · curva de ' + component : label };
     document.getElementById('cmp-tag').style.display = 'inline';
     document.getElementById('cmp-tag').textContent = cmpData.label;
     document.getElementById('btn-clear').style.display = '';
@@ -675,6 +716,11 @@ export function initControls() {
 
   // PK-below toggle
   document.getElementById('pk-below').addEventListener('click', function () { this.classList.toggle('open'); });
+
+  targetSelect.addEventListener('change', () => {
+    pushUndo({ ...getCurrentUIState(), targetContext: displayedSimulation.state.targetContext });
+    update();
+  });
 
   // Chart view-window dropdown
   const chartViewSel = document.getElementById('chart-view');

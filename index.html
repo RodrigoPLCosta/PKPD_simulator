@@ -83,8 +83,8 @@
       <input type="range" min="30" max="200" step="1" value="70" id="wt">
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="kidney"></span>TFG <small>(CrCl)</small></span><input class="ci" type="number" id="gfr-n" min="5" max="250" step="1" value="120"><span class="cu">mL/min</span></div>
-      <input type="range" min="5" max="250" step="1" value="120" id="gfr">
+      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="kidney"></span>Função renal <small>(modelo)</small></span><input class="ci" type="number" aria-label="Função renal simulada em mL/min, referência de 120" id="gfr-n" min="5" max="250" step="1" value="120"><span class="cu">mL/min</span></div>
+      <input type="range" min="5" max="250" step="1" value="120" id="gfr" aria-label="Função renal simulada em mL/min">
     </div>
     <div class="renal-pill" id="renal-pill">
       <span class="renal-icon" data-ic="kidney"></span>
@@ -179,14 +179,14 @@
       <div class="tip"></div>
     </div>
     <div class="mc" id="mc-cmaxmic" data-metric="cmaxmic">
-      <div class="mc-head"><span class="ml">fC<sub>max</sub>/MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
+      <div class="mc-head"><span class="ml">C<sub>max</sub>/MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
       <div class="mv" id="m-cmaxmic">—</div>
       <div class="msb" id="m-cmaxmic-s"></div>
       <div class="tip"></div>
     </div>
   </div>
   <div class="info-cards" id="info-cards">
-    <div class="info-card" id="info-status" data-card="status" data-level="ok">
+    <div class="info-card" id="info-status" aria-live="polite" data-card="status" data-level="ok">
       <span class="info-card-icon" aria-hidden="true"></span>
       <div class="info-card-body">
         <div class="info-card-title">Status PK/PD</div>
@@ -196,7 +196,7 @@
     <div class="info-card" id="info-alert" data-card="alert" data-level="info">
       <span class="info-card-icon" aria-hidden="true"></span>
       <div class="info-card-body">
-        <div class="info-card-title">Alerta clínico</div>
+        <div class="info-card-title">Exposição simulada</div>
         <div class="info-card-text">—</div>
       </div>
     </div>
@@ -210,7 +210,7 @@
   </div>
   <div class="tabs" id="tabs">
     <div class="tabs-bar" id="tabs-bar" role="tablist">
-      <button class="tab on" type="button" role="tab" data-tab="interp" aria-selected="true">Interpretação clínica</button>
+      <button class="tab on" type="button" role="tab" data-tab="interp" aria-selected="true">Interpretação PK/PD</button>
       <button class="tab" type="button" role="tab" data-tab="limits" aria-selected="false">Limitações</button>
       <button class="tab" type="button" role="tab" data-tab="refs" aria-selected="false">Referências</button>
     </div>
@@ -223,6 +223,13 @@
       <div class="ch-title">
         <span class="cdn" id="ch-t">Meropenem</span>
         <span class="cdc" id="ch-s">Carbapenem</span>
+      </div>
+      <div id="target-control" class="cv-window" hidden>
+        <label for="target-context" class="cv-label">Referência</label>
+        <div class="cv-select-wrap">
+          <select id="target-context" class="cv-select"></select>
+          <span class="cv-chev" data-ic="chevronDown"></span>
+        </div>
       </div>
       <div class="cv-window">
         <label for="chart-view" class="cv-label">Janela</label>
@@ -238,14 +245,15 @@
         </div>
       </div>
     </div>
+    <div id="model-note"></div>
     <div class="clg">
-      <span><span class="ll" id="lg-c" style="background:#4b8df8"></span>Total</span>
-      <span><span class="ld" style="border-color:#74a9fb"></span>Livre</span>
-      <span><span class="ld" style="border-color:#f06060"></span>MIC</span>
-      <span><span class="la" style="background:rgba(75,141,248,.08);border:1px solid rgba(75,141,248,.2)"></span>fT&gt;MIC</span>
-      <span><span class="ld" style="border-color:#34c77b"></span>Alvo</span>
+      <span><span class="ll" id="lg-c" style="background:#4b8df8"></span><span id="lg-total">Total</span></span>
+      <span id="lg-free"><span class="ld" style="border-color:#74a9fb"></span>Livre</span>
+      <span><span class="ld" style="border-color:#f06060"></span><span id="lg-mic">MIC</span></span>
+      <span id="lg-fill"><span class="la" style="background:rgba(75,141,248,.08);border:1px solid rgba(75,141,248,.2)"></span><span id="lg-fill-text">fT&gt;MIC</span></span>
+      <span id="lg-avi" hidden><span class="ld" style="border-color:var(--tx2)"></span>Avibactam livre</span>
+      <span id="lg-target"><span class="ld" style="border-color:#34c77b"></span>Faixa de vale</span>
       <span><span class="ll dose-mark" aria-hidden="true"></span>Dose</span>
-      <span><span class="la" id="lg-unc" style="background:rgba(200,200,200,.12);border:1px dashed rgba(200,200,200,.3);display:none"></span><span id="lg-unc-t" style="display:none">Incerteza</span></span>
       <span id="lg-cmp-item" style="display:none"><span class="ld" style="border-color:#888"></span>Comparação</span>
     </div>
     <div class="cmp-bar">
@@ -258,7 +266,7 @@
     <div class="pk-below-body" id="pk-info"></div>
   </div>
   <footer class="ft">
-    <div class="ft-note">Simulador educacional — não substitui avaliação clínica individualizada e TDM. Modelo monocompartimental IV; parâmetros populacionais de adultos com função hepática normal. Fase de distribuição (α) não modelada — Cmax pós-infusão pode ser superestimado para drogas bicompartimentais (vancomicina, teicoplanina).</div>
+    <div class="ft-note">Simulação educacional IV em adultos. O modelo de um compartimento simplifica a distribuição e a eliminação. A MIC é um exemplo. Os resultados não estimam a probabilidade de sucesso na população nem orientam prescrição.</div>
     <div class="ft-au">Desenvolvido por <strong>Rodrigo Pinheiro Leal Costa</strong> · 2026</div>
   </footer>
 </div>

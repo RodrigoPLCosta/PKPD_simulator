@@ -1,64 +1,55 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { UNCERTAINTY_DRUGS, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
+import { displayTrough, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { readThemeTokens } from './theme.js';
 
-function getVisibleYMax(sel, drug, r, micv, cmpData) {
-  const uncertainty = UNCERTAINTY_DRUGS[sel];
-  const uncertaintyMax = uncertainty ? r.cmax * uncertainty.hi : 0;
-  const comparisonMax = cmpData ? (cmpData.cmax || 0) : 0;
-  const targetMax = drug.tl ? drug.tl.hi : 0;
-  const concentrationMax = Math.max(r.cmax, comparisonMax, uncertaintyMax, micv, targetMax, 5);
-  return Math.max(concentrationMax * 1.2, micv * 2, targetMax * 1.3, 5);
-}
-
-/**
- * Build Chart.js datasets from simulation results.
- */
-export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH) {
+// Use the same reference and concentration fraction as the metric cards.
+export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, context) {
   const theme = readThemeTokens();
-  const maxT = viewMaxH || r.totalH;
-  const fillAlpha = drug.tt === 'tmic' ? '28' : '10';
-
+  const maxT = Math.min(viewMaxH || r.totalH, r.totalH);
+  const metric = primaryMetric(sel, drug, r, context);
+  const threshold = micv * (metric.multiplier || 1);
   const ds = [
-    { label: 'Total', data: r.pts, borderColor: drug.col, borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: false, order: 1 },
-    { label: 'Livre', data: r.fpts, borderColor: drug.col + '70', borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0.15, fill: false, order: 2 },
-    { label: 'MIC', data: [{ x: 0, y: micv }, { x: maxT, y: micv }], borderColor: theme.error, borderWidth: 1.5, borderDash: [8, 5], pointRadius: 0, fill: false, order: 5 },
-    { label: 'Fill', data: r.fpts.map(function (p) { return { x: p.x, y: p.y >= micv ? p.y : micv }; }), borderWidth: 0, pointRadius: 0, fill: { target: { value: micv }, above: drug.col + fillAlpha, below: 'transparent' }, order: 6 }
+    { label: 'Total', data: r.pts, borderColor: drug.col, borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: false, order: 1 }
   ];
-
-  if (drug.tt === 'auc' && sel !== 'polymyxinB') {
-    const aucStart = r.totalH - 24;
-    const aucPts = r.pts.filter(function (p) { return p.x >= aucStart; });
-    ds.push({ label: 'AUC24', data: aucPts, borderWidth: 0, pointRadius: 0, backgroundColor: drug.col + '18', fill: { target: 'origin' }, order: 7 });
+  if (!drug.noFree) {
+    ds.push({ label: 'Livre', data: r.fpts, borderColor: drug.col + '90', borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0.15, fill: false, order: 2 });
+  }
+  if (r.avibactam && (!context || context === 'joint')) {
+    ds.push({ label: 'Avibactam livre', data: r.avibactam.fpts, borderColor: theme.axisColor,
+      borderWidth: 1.75, borderDash: [3, 3], pointRadius: 0, fill: false, order: 2 });
+  }
+  const line = (label, y, color) => ({
+    label, data: [{ x: 0, y }, { x: maxT, y }], borderColor: color, borderWidth: 1.5,
+    borderDash: [6, 4], pointRadius: 0, fill: false, order: 4
+  });
+  ds.push(line(metric.multiplier === 4 ? '4 × MIC' : 'MIC', threshold, theme.error));
+  if (metric.card === 'tmic') {
+    const data = r.fpts.filter(p => p.x >= r.ssStart && p.x <= r.cminTime)
+      .map(p => ({ x: p.x, y: Math.max(p.y, threshold) }));
+    ds.push({ label: 'Fill', data, borderWidth: 0, pointRadius: 0,
+      fill: { target: { value: threshold }, above: drug.col + '28', below: 'transparent' }, order: 6 });
   }
 
-  if (drug.tl) {
-    ds.push({ label: 'Lo', data: [{ x: 0, y: drug.tl.lo }, { x: maxT, y: drug.tl.lo }], borderColor: theme.success, borderWidth: 1, borderDash: [4, 3], pointRadius: 0, fill: false, order: 4 });
-    ds.push({ label: 'Hi', data: [{ x: 0, y: drug.tl.hi }, { x: maxT, y: drug.tl.hi }], borderColor: theme.success, borderWidth: 1, borderDash: [4, 3], pointRadius: 0, fill: '+1', backgroundColor: theme.success + '18', order: 3 });
+  if (metric.card === 'auc' && metric.field !== 'aucSS24') {
+    const data = (metric.free ? r.fpts : r.pts).filter(p => p.x >= r.totalH - 24);
+    ds.push({ label: 'AUC24', data, borderWidth: 0, pointRadius: 0, backgroundColor: drug.col + '18', fill: { target: 'origin' }, order: 7 });
   }
 
-  const yMax = getVisibleYMax(sel, drug, r, micv, cmpData);
-
-  const cmaxPt = r.pts.reduce(function (a, b) { return b.y > a.y ? b : a; }, { x: 0, y: 0 });
+  if (metric.range) {
+    ds.push(line('Lo', metric.range.lo, theme.success), line('Hi', metric.range.hi, theme.success));
+  }
+  const yMax = Math.max(r.cmax, cmpData?.cmax || 0, threshold, metric.range?.hi || 0, 5) * 1.2;
+  const cmaxPt = { x: r.cmaxTime, y: r.cmax };
   const cminPt = { x: r.cminTime, y: r.cmin };
-  ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 6, pointBackgroundColor: [drug.col, theme.error], pointBorderColor: ['#fff', '#fff'], pointBorderWidth: 1.5, showLine: false, order: 0 });
-
-  if (UNCERTAINTY_DRUGS[sel]) {
-    const uf = UNCERTAINTY_DRUGS[sel];
-    const upperBand = r.pts.map(function (p) { return { x: p.x, y: Math.round(p.y * uf.hi * 10) / 10 }; });
-    const lowerBand = r.pts.map(function (p) { return { x: p.x, y: Math.round(p.y * uf.lo * 10) / 10 }; });
-    ds.push({ label: 'Unc-hi', data: upperBand, borderColor: drug.col + '30', borderWidth: 0, pointRadius: 0, tension: 0.15, fill: false, order: 8 });
-    ds.push({ label: 'Unc-lo', data: lowerBand, borderColor: drug.col + '30', borderWidth: 0, pointRadius: 0, tension: 0.15, fill: { target: '-1', above: drug.col + '12', below: 'transparent' }, order: 8 });
-  }
+  ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 5, pointBackgroundColor: [drug.col, theme.axisColor], pointBorderColor: ['#fff', '#fff'], pointBorderWidth: 1.5, showLine: false, order: 0 });
 
   if (cmpData) {
     ds.push({ label: 'Comparação', data: cmpData.pts, borderColor: theme.axisColor, borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, tension: 0.15, fill: false, order: 10 });
   }
-
-  return { ds, yMax, cmaxPt, cminPt };
+  return { ds, yMax, cmaxPt, cminPt, metric };
 }
 
 /**
@@ -122,21 +113,21 @@ export const pkLabelPlugin = {
     let labelY = cyMax - 2;
     if (labelX + 80 > chart.chartArea.right) { ctx.textAlign = 'right'; labelX = cxMax - 10; }
     if (labelY < chart.chartArea.top + 14) labelY = cyMax + 14;
-    ctx.fillText(cmaxLabel, labelX, labelY);
+    if (cxMax <= chart.chartArea.right) ctx.fillText(cmaxLabel, labelX, labelY);
 
     const cxMin = xScale.getPixelForValue(a.cmin.x);
     const cyMin = yScale.getPixelForValue(a.cmin.y);
-    ctx.fillStyle = theme.error;
+    ctx.fillStyle = theme.axisColor;
     ctx.textAlign = 'left';
-    const cminLabel = 'Cmin ' + a.cmin.y;
+    const cminLabel = 'Cmin ' + displayTrough(a.sel, a.drug, a.r, a.context);
     let cminLX = cxMin + 10;
     let cminLY = cyMin + 14;
     if (cminLX + 80 > chart.chartArea.right) { ctx.textAlign = 'right'; cminLX = cxMin - 10; }
     if (cminLY > chart.chartArea.bottom - 4) cminLY = cyMin - 6;
-    ctx.fillText(cminLabel, cminLX, cminLY);
+    if (cxMin <= chart.chartArea.right) ctx.fillText(cminLabel, cminLX, cminLY);
 
-    const metric = primaryMetric(a.sel, a.drug, a.r);
-    const narr = metric.label + ' = ' + formatMetricValue(metric);
+    const metric = a.metric || primaryMetric(a.sel, a.drug, a.r, a.context);
+    const narr = (a.context === 'joint' ? 'Ceftazidima ' : '') + metric.label + ' = ' + formatMetricValue(metric);
     const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
     if (narr) {
       ctx.font = '600 11px "DM Sans",-apple-system,sans-serif';
@@ -152,52 +143,6 @@ export const pkLabelPlugin = {
       ctx.fillText(narr, px, py);
     }
 
-    if (a.drug.tt === 'auc' && a.sel !== 'polymyxinB' && a.maxT >= a.r.totalH) {
-      const aucX = xScale.getPixelForValue(a.maxT - 12);
-      const aucY = yScale.getPixelForValue(a.r.cmax * 0.35);
-      ctx.font = '500 9px "JetBrains Mono",monospace';
-      ctx.textAlign = 'center';
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = a.drug.col;
-      ctx.fillText('AUC₂₄ = ' + a.r.auc24 + ' mg·h/L', aucX, aucY);
-      ctx.globalAlpha = 1;
-    }
-
-    let warnBanner = '';
-    const warnIcon = '⚠';
-    const selKey = a.sel;
-    if (selKey === 'vancomycin') warnBanner = 'Modelo monocomp. — Cmax superestimado (fase α bicompartimental)';
-    else if (selKey === 'teicoplanin') warnBanner = 'Modelo monocomp. aproximado — real: tricompartimental (faixa de incerteza exibida)';
-    else if (selKey === 'voriconazole') warnBanner = 'Cinética NÃO-LINEAR — modelo linear é aproximação (faixa de incerteza exibida)';
-    else if (selKey === 'amphoB_lipo') warnBanner = 'PK multicompartimental complexa — modelo simplificado (faixa de incerteza exibida)';
-
-    if (warnBanner) {
-      ctx.font = '600 10px "DM Sans",-apple-system,sans-serif';
-      const bw = ctx.measureText(warnIcon + ' ' + warnBanner).width;
-      const bx = chart.chartArea.left + 6;
-      const by = chart.chartArea.top + 6;
-      ctx.globalAlpha = 0.95;
-      const bpad = 6;
-      ctx.fillStyle = theme.warningSurface;
-      ctx.fillRect(bx, by, bw + bpad * 2 + 4, 22);
-      ctx.strokeStyle = theme.warningOutline;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, bw + bpad * 2 + 4, 22);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = theme.warningText;
-      ctx.textAlign = 'left';
-      ctx.fillText(warnIcon + ' ' + warnBanner, bx + bpad + 2, by + 15);
-    }
-
-    if (a.hasUncertainty) {
-      ctx.font = 'italic 9px "DM Sans",-apple-system,sans-serif';
-      ctx.textAlign = 'right';
-      ctx.globalAlpha = 0.6;
-      ctx.fillStyle = a.drug.col;
-      ctx.fillText('Faixa sombreada = incerteza do modelo (' + a.uncReason + ')', chart.chartArea.right - 4, chart.chartArea.bottom - 6);
-      ctx.globalAlpha = 1;
-    }
-
     ctx.restore();
   }
 };
@@ -205,24 +150,25 @@ export const pkLabelPlugin = {
 /**
  * Create or update Chart.js instance.
  */
-export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH) {
+export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH, context) {
   const theme = readThemeTokens();
-  const { ds, yMax, cmaxPt, cminPt } = buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH);
+  const { ds, yMax, cmaxPt, cminPt, metric } = buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, context);
   const maxT = Math.min(viewMaxH || r.totalH, r.totalH);
 
-  const hasUnc = !!UNCERTAINTY_DRUGS[sel];
   const annotations = {
-    cmax: cmaxPt, cmin: cminPt, drug, r, micv, intv, maxT, yMax,
-    hasUncertainty: hasUnc, uncReason: hasUnc ? UNCERTAINTY_DRUGS[sel].reason : '',
+    cmax: cmaxPt, cmin: cminPt, drug, r, micv, intv, maxT, yMax, metric, context,
     sel, schedule: r.schedule
   };
-
-  document.getElementById('lg-unc').style.display = hasUnc ? '' : 'none';
-  document.getElementById('lg-unc-t').style.display = hasUnc ? '' : 'none';
-  if (hasUnc) {
-    document.getElementById('lg-unc').style.background = drug.col + '18';
-    document.getElementById('lg-unc').style.borderColor = drug.col + '40';
-  }
+  const joint = r.avibactam && (!context || context === 'joint');
+  document.getElementById('lg-avi').hidden = !joint;
+  document.getElementById('lg-total').textContent = joint ? 'Ceftazidima total' : 'Total';
+  document.getElementById('lg-free').lastChild.textContent = joint ? 'Ceftazidima livre' : 'Livre';
+  document.getElementById('lg-free').hidden = !!drug.noFree;
+  document.getElementById('lg-target').hidden = !metric.range;
+  document.getElementById('lg-fill').hidden = !['tmic','auc'].includes(metric.card) || metric.field === 'aucSS24';
+  document.getElementById('lg-fill-text').textContent = metric.card === 'auc'
+    ? (metric.free ? 'AUC livre' : 'AUC total') : metric.label;
+  document.getElementById('lg-mic').textContent = metric.multiplier === 4 ? '4 × MIC' : 'MIC';
 
   const tickStep = maxT > 96 ? 24 : maxT > 48 ? 12 : maxT > 24 ? 8 : 4;
 
@@ -247,7 +193,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
             backgroundColor: theme.tooltipBackground, borderColor: theme.tooltipBorder, borderWidth: 1,
             titleFont: { family: 'JetBrains Mono', size: 11, weight: '500' }, bodyFont: { family: 'DM Sans', size: 11 },
             titleColor: theme.tooltipTitle, bodyColor: theme.tooltipBody, padding: { top: 6, bottom: 6, left: 10, right: 10 }, cornerRadius: 8,
-            filter: function (i) { var lb = i.dataset.label; return lb === 'Total' || lb === 'Livre' || lb === 'MIC' || lb === 'Comparação'; },
+            filter: function (i) { var lb = i.dataset.label; return lb === 'Total' || lb === 'Livre' || lb === 'Avibactam livre' || lb === 'MIC' || lb === '4 × MIC' || lb === 'Comparação'; },
             callbacks: {
               title: function (c) { return 't = ' + c[0].parsed.x + 'h'; },
               label: function (c) { return '  ' + c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' mg/L'; }

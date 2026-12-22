@@ -6,12 +6,12 @@
     "int": 8,
     "inf": 30,
     "mic": 2,
-    "vdkg": 0.3,
+    "vdkg": 0.25,
     "hl": 1,
     "fr": 0.70,
     "pb": 0.02,
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 40-100%",
+    "tgt": "fT>MIC ≥ 40% experimental",
     "tl": null,
     "tt": "tmic",
     "col": "#4b8df8",
@@ -23,7 +23,7 @@
     "infP": [{"l": "30min", "v": 30}, {"l": "IE 3h", "v": 180}, {"l": "IC", "v": null}],
     "std": "1g 8/8h IV 30min (padrão) · 2g 8/8h para meningite/Pseudomonas",
     "ren": [{"g": 50, "r": "Dose padrão q8h"}, {"g": 25, "r": "Dose padrão q12h"}, {"g": 10, "r": "50% da dose q12h"}, {"g": 0, "r": "50% da dose q24h"}],
-    "info": "Vd ≈ 0.3 L/kg · t½ ≈ 1h · Lig. prot. < 2% · Elim. renal ~70%<br><i>Mouton, Clin Pharmacokinet 1995; Nicolau, CID 2008</i>",
+    "info": "<a href=\"https://www.medicines.org.uk/emc/product/10203/smpc\" target=\"_blank\" rel=\"noopener noreferrer\">Ficha técnica do meropenem, §5.2</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10566322/\" target=\"_blank\" rel=\"noopener noreferrer\">Revisão dos alvos experimentais e de terapia intensiva</a>",
     "warn": ""
   },
   "imipenem": {
@@ -38,7 +38,7 @@
     "fr": 0.70,
     "pb": 0.20,
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 40%",
+    "tgt": "fT>MIC ≥ 40% experimental",
     "tl": null,
     "tt": "tmic",
     "col": "#6366f1",
@@ -48,9 +48,9 @@
     "ints": [6, 8],
     "doses": [250, 500, 1000],
     "infP": [{"l": "30min", "v": 30}, {"l": "IE 3h", "v": 180}],
-    "std": "500mg 6/6h IV 30min · 1g 8/8h ou 6/6h para infecções graves",
+    "std": "500 mg de imipenem com cilastatina a cada 6 h, em 30 min",
     "ren": [{"g": 40, "r": "Dose padrão"}, {"g": 20, "r": "250mg q6h ou 500mg q8h"}, {"g": 5, "r": "250mg q12h"}],
-    "info": "Vd ≈ 0.23-0.31 L/kg · t½ ≈ 1h · Lig. prot. ~20% · Elim. renal ~70%<br><i>Drusano 1986</i>",
+    "info": "<a href=\"https://pubmed.ncbi.nlm.nih.gov/6594235/\" target=\"_blank\" rel=\"noopener noreferrer\">Drusano et al., 1984</a> · <a href=\"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f41d8abd-7792-4918-1b93-bd83ea01955e\" target=\"_blank\" rel=\"noopener noreferrer\">PRIMAXIN IV, §12.3</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10566322/\" target=\"_blank\" rel=\"noopener noreferrer\">referencial experimental dos carbapenêmicos</a>",
     "warn": "Risco de convulsão em doses altas ou DRC."
   },
   "ertapenem": {
@@ -60,12 +60,13 @@
     "int": 24,
     "inf": 30,
     "mic": 0.5,
-    "vdkg": 0.11,
+    "vdkg": 0.12,
     "hl": 4,
     "fr": 0.38,
-    "pb": 0.92,
+    "pb": 0.95,
+    "bindingPoints": [[100, 0.95], [300, 0.85]],
     "pk": "Tempo-dep.",
-    "tgt": "fT>MIC ≥ 40%",
+    "tgt": "fT>MIC ≥ 40% experimental",
     "tl": null,
     "tt": "tmic",
     "col": "#8b5cf6",
@@ -77,7 +78,7 @@
     "infP": [{"l": "30min", "v": 30}],
     "std": "1g 24/24h IV 30min",
     "ren": [{"g": 30, "r": "Dose padrão"}, {"g": 0, "r": "500mg q24h"}],
-    "info": "Vd ≈ 0.11 L/kg · t½ ≈ 4h · Lig. prot. ~92% · Elim. renal ~38%<br><i>Majumdar, AAC 2002</i>",
-    "warn": "Ligação proteica muito alta — hipoalbuminemia altera PK."
+    "info": "<a href=\"https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=5b050245-aa03-4e28-e063-6394a90aeabc&amp;type=display\" target=\"_blank\" rel=\"noopener noreferrer\">Bula do ertapenem, §12.3</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10566322/\" target=\"_blank\" rel=\"noopener noreferrer\">alvo experimental de 40%</a>",
+    "warn": "Ligação aproximada entre 95% e 85%. Os 38% excretados inalterados não reproduzem o aumento observado de 4,4 vezes na exposição livre em disfunção renal importante."
   }
 }
