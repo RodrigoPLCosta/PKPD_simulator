@@ -1,11 +1,13 @@
 # Pull requests e limpeza após o merge
 
+Antes de concluir qualquer tarefa que altere arquivos do repositório, a sessão responsável deve abrir um PR para `main` sem aguardar um novo pedido. Se já houver um PR aberto para a mesma tarefa, atualize-o. Tarefas sem alterações no repositório dispensam PR.
+
 ## Abrir um PR
 
 1. Confira `git status -sb` e `git worktree list`. Atualize as referências com `git fetch origin --prune`. Para trabalho novo, crie uma branch descritiva a partir de `origin/main`.
 2. Inclua apenas as mudanças do objetivo do PR. Para cada erro corrigido, adicione um teste de regressão que reproduza o problema.
 3. Execute `npm run typecheck`, `npm test` e `npm run build`. Para mudanças visuais, confira a interface em desktop e celular. Indique quando usar emulação.
-4. Revise `git diff origin/main...HEAD` e `git diff --check origin/main...HEAD`. Publique a branch com `git push -u origin HEAD` e abra o PR para `main`.
+4. Faça o commit das alterações da tarefa. Revise `git diff origin/main...HEAD` e `git diff --check origin/main...HEAD`. Publique a branch com `git push -u origin HEAD` e abra ou atualize o PR.
 5. Confira a descrição publicada e acompanhe os checks. Informe o link e o resultado. Aguarde autorização para fazer o merge.
 
 ## Escrever a descrição
