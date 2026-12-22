@@ -1,0 +1,56 @@
+import { fireEvent } from '@testing-library/dom';
+import { expect, it } from 'vitest';
+import { renderApp } from './helpers/renderApp.js';
+
+const byId = id => document.getElementById(id);
+
+it('M06 — preserves drug-specific renal information even at high filtration', async () => {
+  await renderApp();
+  fireEvent.input(byId('gfr'), { target: { value: '160' } });
+  expect(byId('gfr-b')).toHaveTextContent('ARC');
+  expect(byId('renal-rec')).toHaveTextContent(/clearance aumentado/i);
+  document.querySelector('[data-k="polymyxinB"]').click();
+  expect(byId('renal-rec')).toHaveTextContent(/não ajustar pela TFG/i);
+  expect(byId('renal-rec')).not.toHaveTextContent(/otimizada|prolongada/i);
+  document.querySelector('[data-k="ceftriaxone"]').click();
+  expect(byId('renal-rec')).toHaveTextContent(/sem ajuste renal/i);
+});
+
+it('M08 — saves the patient and loading schedule with the reference curve', async () => {
+  const { chart } = await renderApp();
+  const save = () => byId('btn-snap').click();
+  const label = byId('cmp-tag');
+  save();
+  expect(label).toHaveTextContent(/70 kg.*TFG 120 mL\/min.*sem ataque/i);
+  for (const [id, value] of [['wt',80], ['gfr',40], ['ld',2000], ['ldc',3], ['ldi',8]]) {
+    fireEvent.input(byId(id), {target: {value: String(value)}});
+  }
+  expect(label).toHaveTextContent('70 kg');
+  save();
+  expect(label).toHaveTextContent(/Meropenem.*1000 mg.*8 h.*30 min.*80 kg.*TFG 40 mL\/min.*3 × 2000 mg.*8 h/);
+  const reference = () => chart.data.datasets.find(ds => ds.label === 'Comparação');
+  const before = reference().data;
+  fireEvent.input(byId('wt'), { target: { value: '90' } });
+  expect(label).toHaveTextContent('80 kg');
+  expect(reference().data).toEqual(before);
+  byId('btn-clear').click();
+  expect(reference()).toBeUndefined();
+  expect(label).not.toBeVisible();
+});
+
+it('M09 — mobile controls reopen after crossing the desktop breakpoint', async () => {
+  await renderApp({width:390});
+  const button = byId('fab-params');
+  const drawer = byId('sidebar');
+  button.click();
+  expect(drawer).toHaveClass('drawer-open');
+  for (const width of [850,390]) {
+    window.innerWidth = width;
+    window.dispatchEvent(new Event('resize'));
+  }
+  expect(drawer).not.toHaveClass('drawer-open');
+  expect(byId('sb-overlay')).not.toHaveClass('show');
+  expect(button).not.toHaveClass('hidden');
+  button.click();
+  expect(drawer).toHaveClass('drawer-open');
+});

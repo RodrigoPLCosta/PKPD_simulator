@@ -53,6 +53,8 @@
 /**
  * @typedef {Object} ScenarioPatch
  * @property {number=} dose
+ * @property {number=} ldMgKg
+ * @property {number=} doseMgKg
  * @property {number=} int
  * @property {number=} inf
  * @property {number=} mic
@@ -73,6 +75,7 @@
 
 /**
  * @typedef {Object} UIState
+ * @property {string=} scenario
  * @property {string} sel
  * @property {number} dose
  * @property {number} int
@@ -104,14 +107,17 @@
  * @property {SimulationPoint[]} fpts
  * @property {number} cmax
  * @property {number} cmin
+ * @property {number} cminTime
  * @property {number} pctMIC
  * @property {number} auc24
+ * @property {number} aucSS24
  * @property {number} aucMic
  * @property {number} adjHL
  * @property {number} totalH
  * @property {number} cmaxMic
+ * @property {number} cmaxTotalMic
  * @property {number} intH
- * @property {number} ssStart
+ * @property {number} ssStart Start of the last complete maintenance interval (legacy name).
  * @property {ScheduleEntry[]} schedule
  */
 

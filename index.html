@@ -83,8 +83,8 @@
       <input type="range" min="30" max="200" step="1" value="70" id="wt">
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="kidney"></span>TFG <small>(CrCl)</small></span><input class="ci" type="number" id="gfr-n" min="5" max="250" step="5" value="120"><span class="cu">mL/min</span></div>
-      <input type="range" min="5" max="180" step="5" value="120" id="gfr">
+      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="kidney"></span>TFG <small>(CrCl)</small></span><input class="ci" type="number" id="gfr-n" min="5" max="250" step="1" value="120"><span class="cu">mL/min</span></div>
+      <input type="range" min="5" max="250" step="1" value="120" id="gfr">
     </div>
     <div class="renal-pill" id="renal-pill">
       <span class="renal-icon" data-ic="kidney"></span>
@@ -102,13 +102,13 @@
       <div class="dose-btns" id="dose-btns"></div>
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="clock"></span>Intervalo</span><input class="ci" type="number" id="int-n" min="1" max="48" step="1" value="8"><span class="cu">h</span></div>
+      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="clock"></span>Intervalo</span><input class="ci" type="number" id="int-n" min="4" max="48" step="1" value="8"><span class="cu">h</span></div>
       <input type="range" min="4" max="48" step="1" value="8" id="int" style="display:none">
       <div class="int-btns" id="int-btns"></div>
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="drop"></span>Infusão</span><input class="ci" type="number" id="inf-n" min="1" max="1440" step="5" value="30"><span class="cu">min</span></div>
-      <input type="range" min="5" max="1440" step="5" value="30" id="inf" style="display:none">
+      <div class="ch"><span class="cl"><span class="cl-icon" data-ic="drop"></span>Infusão</span><input class="ci" type="number" id="inf-n" min="1" max="2880" step="1" value="30"><span class="cu">min</span></div>
+      <input type="range" min="1" max="2880" step="1" value="30" id="inf" style="display:none">
       <div class="inf-btns" id="inf-btns"></div>
     </div>
     <div class="ld-section">
@@ -158,31 +158,31 @@
     <div class="mc" id="mc-cmax" data-metric="cmax">
       <div class="mc-head"><span class="ml">C<sub>max</sub></span><span class="mc-icon" aria-hidden="true"></span></div>
       <div class="mv" id="m-cmax">—</div>
-      <div class="tip">Concentração sérica máxima atingida. Para aminoglicosídeos, a razão Cmax/MIC é o preditor primário de eficácia.</div>
+      <div class="tip">Pico de concentração sérica total durante a simulação, incluindo o ataque.</div>
     </div>
     <div class="mc" id="mc-cmin" data-metric="cmin">
       <div class="mc-head"><span class="ml">C<sub>min</sub> (vale)</span><span class="mc-icon" aria-hidden="true"></span></div>
       <div class="mv" id="m-cmin">—</div>
       <div class="msb" id="m-cmin-s"></div>
-      <div class="tip">Concentração mínima antes da próxima dose (steady-state). Para teicoplanina, o vale é o parâmetro-alvo primário: 15-30 mg/L em infecções graves.</div>
+      <div class="tip">Concentração imediatamente antes da próxima dose, no fim do último intervalo completo de manutenção simulado. O equilíbrio pode ainda não ter sido atingido.</div>
     </div>
     <div class="mc" id="mc-tmic" data-metric="tmic">
-      <div class="mc-head"><span class="ml">fT &gt; MIC <small>(SS)</small></span><span class="mc-icon" aria-hidden="true"></span></div>
+      <div class="mc-head"><span class="ml">fT &gt; MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
       <div class="mv" id="m-tmic">—</div>
       <div class="msb" id="m-tmic-s"></div>
-      <div class="tip">Fração do intervalo posológico no steady-state em que a concentração <b>livre</b> permanece acima do MIC. Parâmetro-alvo primário para beta-lactâmicos. Alvo: ≥40-100% dependendo da classe.</div>
+      <div class="tip">Fração do último intervalo completo de manutenção em que a concentração <b>livre</b> permanece acima da MIC.</div>
     </div>
     <div class="mc" id="mc-auc" data-metric="auc">
       <div class="mc-head"><span class="ml">AUC<sub>24</sub>/MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
       <div class="mv" id="m-aucmic">—</div>
       <div class="msb" id="m-auc-s"></div>
-      <div class="tip">Razão da área sob a curva em 24h pelo MIC. Parâmetro-alvo para vancomicina (400-600, IDSA 2020) e fluoroquinolonas. Reflete exposição cumulativa ao antibiótico.</div>
+      <div class="tip"></div>
     </div>
     <div class="mc" id="mc-cmaxmic" data-metric="cmaxmic">
       <div class="mc-head"><span class="ml">fC<sub>max</sub>/MIC</span><span class="mc-icon" aria-hidden="true"></span></div>
       <div class="mv" id="m-cmaxmic">—</div>
       <div class="msb" id="m-cmaxmic-s"></div>
-      <div class="tip">Razão do pico de concentração livre pelo MIC. Alvo primário para aminoglicosídeos: ≥8-10 para eficácia bactericida máxima.</div>
+      <div class="tip"></div>
     </div>
   </div>
   <div class="info-cards" id="info-cards">

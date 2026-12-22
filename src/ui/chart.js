@@ -1,7 +1,7 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { UNCERTAINTY_DRUGS } from '../engine/pkpdTargets.js';
+import { UNCERTAINTY_DRUGS, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { readThemeTokens } from './theme.js';
 
@@ -26,11 +26,11 @@ export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH) {
     { label: 'Total', data: r.pts, borderColor: drug.col, borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: false, order: 1 },
     { label: 'Livre', data: r.fpts, borderColor: drug.col + '70', borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0.15, fill: false, order: 2 },
     { label: 'MIC', data: [{ x: 0, y: micv }, { x: maxT, y: micv }], borderColor: theme.error, borderWidth: 1.5, borderDash: [8, 5], pointRadius: 0, fill: false, order: 5 },
-    { label: 'Fill', data: r.pts.map(function (p) { return { x: p.x, y: p.y >= micv ? p.y : micv }; }), borderWidth: 0, pointRadius: 0, fill: { target: { value: micv }, above: drug.col + fillAlpha, below: 'transparent' }, order: 6 }
+    { label: 'Fill', data: r.fpts.map(function (p) { return { x: p.x, y: p.y >= micv ? p.y : micv }; }), borderWidth: 0, pointRadius: 0, fill: { target: { value: micv }, above: drug.col + fillAlpha, below: 'transparent' }, order: 6 }
   ];
 
-  if (drug.tt === 'auc') {
-    const aucStart = maxT - 24;
+  if (drug.tt === 'auc' && sel !== 'polymyxinB') {
+    const aucStart = r.totalH - 24;
     const aucPts = r.pts.filter(function (p) { return p.x >= aucStart; });
     ds.push({ label: 'AUC24', data: aucPts, borderWidth: 0, pointRadius: 0, backgroundColor: drug.col + '18', fill: { target: 'origin' }, order: 7 });
   }
@@ -43,8 +43,7 @@ export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH) {
   const yMax = getVisibleYMax(sel, drug, r, micv, cmpData);
 
   const cmaxPt = r.pts.reduce(function (a, b) { return b.y > a.y ? b : a; }, { x: 0, y: 0 });
-  const ssRange = r.pts.filter(function (p) { return p.x >= r.ssStart && p.x <= r.ssStart + intv; });
-  const cminPt = ssRange.length ? ssRange.reduce(function (a, b) { return b.y < a.y ? b : a; }, { x: 0, y: Infinity }) : { x: 0, y: 0 };
+  const cminPt = { x: r.cminTime, y: r.cmin };
   ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 6, pointBackgroundColor: [drug.col, theme.error], pointBorderColor: ['#fff', '#fff'], pointBorderWidth: 1.5, showLine: false, order: 0 });
 
   if (UNCERTAINTY_DRUGS[sel]) {
@@ -136,22 +135,9 @@ export const pkLabelPlugin = {
     if (cminLY > chart.chartArea.bottom - 4) cminLY = cyMin - 6;
     ctx.fillText(cminLabel, cminLX, cminLY);
 
-    let narr = '';
-    let narrColor = theme.tooltipTitle;
-    if (a.drug.tt === 'tmic') {
-      narr = 'fT>MIC(SS) = ' + a.r.pctMIC + '%';
-      narrColor = a.r.pctMIC >= 60 ? theme.success : a.r.pctMIC >= 40 ? theme.warning : theme.error;
-    } else if (a.drug.tt === 'auc') {
-      narr = 'AUC/MIC = ' + a.r.aucMic;
-      if (a.drug.l === 'Vancomicina') narrColor = a.r.aucMic >= 400 && a.r.aucMic <= 600 ? theme.success : theme.error;
-      else narrColor = a.drug.col;
-    } else if (a.drug.tt === 'trough') {
-      narr = 'Vale = ' + a.r.cmin + ' mg/L';
-      narrColor = a.r.cmin >= 15 && a.r.cmin <= 30 ? theme.success : a.r.cmin < 15 ? theme.warning : theme.error;
-    } else if (a.drug.tt === 'cmax') {
-      narr = 'fCmax/MIC = ' + a.r.cmaxMic;
-      narrColor = a.r.cmaxMic >= 8 ? theme.success : theme.warning;
-    }
+    const metric = primaryMetric(a.sel, a.drug, a.r);
+    const narr = metric.label + ' = ' + formatMetricValue(metric);
+    const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
     if (narr) {
       ctx.font = '600 11px "DM Sans",-apple-system,sans-serif';
       ctx.textAlign = 'right';
@@ -166,7 +152,7 @@ export const pkLabelPlugin = {
       ctx.fillText(narr, px, py);
     }
 
-    if (a.drug.tt === 'auc') {
+    if (a.drug.tt === 'auc' && a.sel !== 'polymyxinB' && a.maxT >= a.r.totalH) {
       const aucX = xScale.getPixelForValue(a.maxT - 12);
       const aucY = yScale.getPixelForValue(a.r.cmax * 0.35);
       ctx.font = '500 9px "JetBrains Mono",monospace';

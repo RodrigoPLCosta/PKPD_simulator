@@ -30,7 +30,7 @@ export function getDefaultDrugState(drugKey, drug, weight, patientState) {
     gfr: patientState.gfr,
     wt: weight,
     ld: 0,
-    ldc: defaultLoadingCount,
+    ldc: 0,
     ldi: defaultLoadingInterval,
     ldOpen: defaultLoadingCount > 0
   };

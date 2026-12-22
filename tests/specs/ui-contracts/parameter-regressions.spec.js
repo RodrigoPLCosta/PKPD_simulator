@@ -1,0 +1,123 @@
+import { fireEvent } from '@testing-library/dom';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, it } from 'vitest';
+import { renderApp } from '../../ui/helpers/renderApp.js';
+
+const el = id => document.getElementById(id);
+const input = (id, value) => fireEvent.input(el(id), { target: { value: String(value) } });
+const drug = key => document.querySelector(`.db[data-k="${key}"]`).click();
+const preset = label => [...document.querySelectorAll('.sc-btn')].find(b => b.textContent === label).click();
+function checkPair(id, expected) {
+  expect(el(id).valueAsNumber).toBe(expected);
+  expect(el(id + '-n').valueAsNumber).toBe(expected);
+  expect(el(id + '-n').validity.valid).toBe(true);
+}
+beforeEach(async () => { await renderApp(); });
+
+it('G05 preserves digits while entering dose, weight and interval', async () => {
+  const user = userEvent.setup();
+  for (const [id, value] of [['dose', 1000], ['wt', 80], ['int', 12]]) {
+    await user.clear(el(id + '-n'));
+    await user.type(el(id + '-n'), String(value));
+    await user.tab();
+    checkPair(id, value);
+  }
+  input('dose-n', 9999);
+  fireEvent.blur(el('dose-n'));
+  checkPair('dose', 3000);
+});
+
+it('G08 updates mg/kg after shortcuts and computes weighted scenarios from current weight', () => {
+  drug('amikacin');
+  document.querySelector('.dose-btn[data-v="500"]').click();
+  expect(el('mgkg-badge')).toHaveTextContent('7.1 mg/kg');
+  input('wt-n', 100);
+  drug('voriconazole');
+  preset('Vori loading');
+  checkPair('ld', 600);
+  checkPair('dose', 400);
+  input('wt', 130);
+  checkPair('ld', 780);
+  checkPair('dose', 520);
+  drug('polymyxinB');
+  preset('PoliB loading');
+  checkPair('ld', 325);
+  checkPair('dose', 162.5);
+  expect(el('mgkg-badge')).toHaveTextContent('1.25 mg/kg');
+});
+
+it('G09 keeps loading count coherent with loading amount and enables one vancomycin dose', () => {
+  for (const key of ['teicoplanin', 'voriconazole']) {
+    drug(key);
+    checkPair('ld', 0);
+    checkPair('ldc', 0);
+    input('ld-n', 400);
+    checkPair('ldc', key === 'teicoplanin' ? 5 : 2);
+    input('ldc', 0);
+    checkPair('ld', 0);
+  }
+  drug('vancomycin');
+  preset('Vanco ataque');
+  checkPair('ld', 2000);
+  checkPair('ldc', 1);
+});
+
+it('M01 keeps continuous infusion synchronized with typed interval and shortcuts', async () => {
+  const user = userEvent.setup();
+  const ci = document.querySelector('.inf-btn[data-v="ci"]');
+  ci.click();
+  await user.clear(el('int-n'));
+  await user.type(el('int-n'), '12');
+  checkPair('inf', 720);
+  expect(ci).toHaveClass('on');
+  input('int-n', 48);
+  checkPair('inf', 2880);
+  document.querySelector('.int-btn[data-v="8"]').click();
+  checkPair('inf', 480);
+});
+
+it('M02 supports the full GFR range through edits and scenario restoration', () => {
+  input('gfr-n', 220);
+  checkPair('gfr', 220);
+  input('gfr', 250);
+  preset('Mero IE 3h');
+  checkPair('gfr', 250);
+});
+
+it('M03 represents teicoplanin loading exactly within the slider limits', () => {
+  drug('teicoplanin');
+  preset('Teico loading');
+  checkPair('ld', 840);
+  checkPair('dose', 420);
+  input('wt-n', 200);
+  checkPair('ld', 2400);
+  checkPair('dose', 1200);
+});
+
+it('M04 restores scenario highlights on undo and clears stale selections on edits', () => {
+  preset('Mero IE 3h');
+  el('btn-undo').click();
+  expect(document.querySelector('.sc-btn.active')).toBeNull();
+  preset('Mero IE 3h');
+  el('mic-up').click();
+  expect(document.querySelector('.sc-btn.active')).toBeNull();
+  el('btn-undo').click();
+  expect(document.querySelector('.sc-btn.active')).toHaveTextContent('Mero IE 3h');
+  input('inf-n', 30);
+  expect(document.querySelector('.sc-btn.active')).toBeNull();
+});
+
+it('G05 and G09 preserve decimal entry and activate a positive loading amount', async () => {
+  const user = userEvent.setup();
+  drug('polymyxinB');
+  await user.clear(el('dose-n'));
+  await user.type(el('dose-n'), '87.5');
+  await user.tab();
+  checkPair('dose', 87.5);
+  el('ld-toggle').click();
+  await user.clear(el('ld-n'));
+  await user.type(el('ld-n'), '175');
+  await user.tab();
+  checkPair('ld', 175);
+  checkPair('ldc', 1);
+});
