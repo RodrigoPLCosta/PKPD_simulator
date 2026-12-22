@@ -11,7 +11,7 @@
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
 .cv-select-wrap { position: relative; border-radius: 6px }
-.cv-select, #target-label {
+.cv-select {
   appearance: none;
   padding: var(--s2) var(--s8) var(--s2) var(--s3);
   font-weight: 500;
@@ -19,7 +19,16 @@
   line-height: 1.5;
 }
 .cv-chev { position: absolute; right: var(--s2); pointer-events: none }
-#target-label { border: 1px solid color-mix(in srgb, var(--ink) 48%, transparent); border-radius: inherit; width: 100% }
+#target-control .cv-select-wrap {
+  min-width: 0;
+  min-height: 39px;
+  gap: var(--s1);
+  font-size: var(--caption);
+  color: color-mix(in srgb, var(--ink) 80%, var(--paper));
+}
+#target-control .cv-select-wrap:is(:hover, :focus-within) { color: var(--accent) }
+#target-control .cv-chev { position: static; flex: none }
+#target-control .cv-chev svg { width: 16px; height: 16px }
 #target-context { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100% }
 #model-note:not(:empty), .clg, .cmp-bar:has(.tag-saved:not([hidden])) { margin-top: var(--s2) }
 .clg { flex-wrap: wrap; gap: var(--s1) var(--s4) }
@@ -99,7 +108,6 @@ sub { line-height: 0 }
 }
 @media (max-width: 1060px) {
   #target-control { order: 1; width: 100% }
-  #target-control .cv-select-wrap { flex: 1; min-width: 0 }
   .tabs-bar { gap: var(--s4) }
 }
 @media (max-width: 560px) {
