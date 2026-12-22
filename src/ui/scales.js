@@ -4,19 +4,20 @@ function timeStops(input, marks) {
   const low = Number(input.min), high = Number(input.max);
   const values = [...new Set(marks.map(mark => mark.value))];
   const start = values[0] === low ? 0 : 0.16;
-  const end = values.at(-1) === high ? 1 : 0.84;
+  const last = values[values.length - 1];
+  const end = last === high ? 1 : 0.84;
   const stops = values.map((value, i) => ({
     value, x: values.length === 1 ? 0.5 : start + i * (end - start) / (values.length - 1)
   }));
   if (values[0] !== low) stops.unshift({ x: 0, value: low });
-  if (values.at(-1) !== high) stops.push({ x: 1, value: high });
+  if (last !== high) stops.push({ x: 1, value: high });
   return stops;
 }
 
 function interpolate(stops, n, from, to) {
   const i = stops.findIndex(stop => stop[from] >= n);
   if (i === 0) return stops[0][to];
-  if (i < 0) return stops.at(-1)[to];
+  if (i < 0) return stops[stops.length - 1][to];
   const a = stops[i - 1], b = stops[i];
   return a[to] + (n - a[from]) / (b[from] - a[from]) * (b[to] - a[to]);
 }
@@ -41,11 +42,12 @@ function createTimeSlider(scale, pushUndo) {
   });
   slider.addEventListener('keydown', event => {
     const now = input.valueAsNumber;
+    const previous = scale.stops.findIndex(stop => stop.value >= now) - 1;
     const value = {
       ArrowLeft: now - 1, ArrowDown: now - 1, ArrowRight: now + 1, ArrowUp: now + 1,
       Home: input.min, End: input.max,
       PageUp: scale.stops.find(stop => stop.value > now)?.value ?? input.max,
-      PageDown: scale.stops.findLast(stop => stop.value < now)?.value ?? input.min
+      PageDown: scale.stops[previous]?.value ?? input.min
     }[event.key];
     if (value === undefined) return;
     event.preventDefault();

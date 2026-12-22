@@ -46,7 +46,7 @@ export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, conte
   ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 5, pointBorderWidth: 1.5, showLine: false, order: 0 });
 
   if (cmpData) {
-    ds.push({ label: 'Comparação', data: cmpData.pts, borderWidth: 2, pointRadius: 0, tension: 0.15, fill: false, order: 10 });
+    ds.push({ label: 'Comparação', data: cmpData.pts, borderWidth: 2, borderDash: [10, 4, 2, 4], pointRadius: 0, tension: 0.15, fill: false, order: 10 });
   }
   colorSeries(ds, theme);
   return { ds, yMax, cmaxPt, cminPt, metric };

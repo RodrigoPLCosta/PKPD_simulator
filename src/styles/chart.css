@@ -43,7 +43,7 @@
 #lg-target .ld { color: var(--success) }
 #lg-free .ld { color: var(--ink) }
 #lg-avi .ld { color: var(--success); border-top-style: dotted }
-#lg-cmp-item .ld { border-top-style: solid; color: var(--ink) }
+#lg-cmp-item svg { color: var(--ink) }
 .dose-mark { width: .58em; height: .58em; border-radius: 50% }
 /* Reserve space for results and collapsed sections without resizing when opened. */
 .cw { position: relative; height: max(320px, min(52vh, 32vw), 100dvh - 34 * var(--s4)) }

@@ -147,3 +147,18 @@ it('uses only MIC dilutions across marks, range and select', () => {
   expect(el('mic-n').value).toBe('256');
   expect(el('mic')).toHaveAttribute('aria-valuetext', '256 mg/L');
 });
+
+it('refreshes time scales and steps back without newer Array methods', () => {
+  const { at, findLast } = Array.prototype;
+  try {
+    Array.prototype.at = undefined;
+    Array.prototype.findLast = undefined;
+    input('int-n', 12);
+    fireEvent.keyDown(el('int-scale'), { key: 'PageDown' });
+  } finally {
+    Array.prototype.at = at;
+    Array.prototype.findLast = findLast;
+  }
+  checkPair('int', 8);
+  expect(el('int-scale')).toHaveAttribute('aria-valuetext', '8 h');
+});

@@ -38,6 +38,21 @@ it('M08 — saves the patient and loading schedule with the reference curve', as
   expect(label).not.toBeVisible();
 });
 
+it('distinguishes the saved curve by stroke pattern and matches its legend', async () => {
+  const { chart } = await renderApp();
+  document.querySelector('[data-k="ceftazAvi"]').click();
+  byId('btn-snap').click();
+  const series = chart.data.datasets;
+  const comparison = series.find(ds => ds.label === 'Comparação');
+  expect(comparison.borderDash?.length).toBeGreaterThan(0);
+  for (const other of series.filter(ds => ds !== comparison && ds.borderWidth)) {
+    expect(comparison.borderDash).not.toEqual(other.borderDash);
+  }
+  expect(byId('lg-cmp-item').querySelector('path')).toHaveAttribute(
+    'stroke-dasharray', comparison.borderDash.join(' ')
+  );
+});
+
 it('M09 — mobile controls reopen after crossing the desktop breakpoint', async () => {
   await renderApp({width:390});
   const button = byId('fab-params');
