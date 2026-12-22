@@ -1,3 +1,4 @@
+import { initScales, refreshScales } from './scales.js';
 /**
  * Controls module — event listeners, input sync, undo, mobile drawer.
  * This is the "glue" module that connects UI inputs to the PK engine.
@@ -17,7 +18,6 @@ import { buildPkInfoViewModel, renderPkInfoHtml } from './viewModels.js';
 import {
   primaryMetric,
   familyForCat,
-  injectMetricIcons,
   renderStatusBadge
 } from './metricCards.js';
 import { icon, setIcon } from './icons.js';
@@ -64,6 +64,7 @@ let activeDrugSearch = '';
 const ldToggle = document.getElementById('ld-toggle');
 const ldContent = document.getElementById('ld-content');
 const scEl = document.getElementById('scenarios');
+const metricOrder = Array.from(document.querySelectorAll('#ms .mc'));
 const targetSelect = document.getElementById('target-context');
 
 // Dose formatting
@@ -290,16 +291,12 @@ function selectDrug(k) {
     btn.classList.remove('active');
     if (show) hasScenarios = true;
   });
-  const scHeader = scEl.previousElementSibling;
-  scEl.style.display = hasScenarios ? '' : 'none';
-  if (scHeader && scHeader.classList.contains('st')) scHeader.style.display = hasScenarios ? '' : 'none';
-
-  document.getElementById('lg-c').style.background = d.col;
+  document.getElementById('panel-scenarios').hidden = !hasScenarios;
   document.getElementById('ch-t').textContent = d.l;
   document.getElementById('ch-s').textContent = d.cat;
-  document.getElementById('std-ref').style.display = 'block';
-  document.getElementById('std-ref').innerHTML = '<b>Exemplo</b> · ' + d.std.replace(/^Exemplo (de )?/i, '');
-  document.getElementById('dg').querySelectorAll('.db').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); });
+  document.querySelectorAll('#dg .db').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.k === k));
+  });
   applyUIState(nextState);
   update();
 }
@@ -312,17 +309,9 @@ function updateDrugFilter() {
     const matchesClass = activeClassFilter === 'all' || d.cat === activeClassFilter;
     const haystack = (d.l + ' ' + d.cat + ' ' + dk).toLowerCase();
     const matchesSearch = !query || haystack.includes(query);
-    b.style.display = matchesClass && matchesSearch ? '' : 'none';
+    b.parentElement.hidden = !(matchesClass && matchesSearch);
   });
-}
-
-function scenarioImpactText(scenario) {
-  if (scenario.p.gfr && scenario.p.gfr >= 150) return 'Simula ARC';
-  if (scenario.p.inf && scenario.p.inf >= 180) return 'Aumenta fT>MIC';
-  if (scenario.p.ld || scenario.p.ldc) return 'Dose de ataque';
-  if (scenario.p.int && scenario.p.int >= 24) return 'Intervalo longo';
-  if (scenario.p.dose) return 'Dose otimizada';
-  return 'Preset clínico';
+  document.getElementById('empty-search').hidden = !!document.querySelector('#dg > :not([hidden])');
 }
 
 // ─── Shared chart reference ───
@@ -350,7 +339,6 @@ function modelNote(drug, state, result, metric) {
     } else notes.push(`Curva parcial de ${drug.activeName}. Dos ${state.dose} mg da associação, ${active(state.dose)} mg correspondem ao componente simulado.${attack}`);
   }
   if (result.avibactam && state.targetContext !== 'joint') notes.push('Curva de ceftazidima isolada.');
-  if (metric.card === 'tmic') notes.push(`Intervalo avaliado de ${result.ssStart} a ${result.cminTime} h.`);
   if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
   if (drug.noFree) notes.push('Curva total ilustrativa. A fração livre não é estimada para a formulação lipossomal.');
   if (state.sel === 'voriconazole') notes.push('Curva ilustrativa. O modelo linear não reproduz o metabolismo saturável.');
@@ -367,6 +355,7 @@ function modelNote(drug, state, result, metric) {
 // ─── Main update ───
 let displayedSimulation;
 function update() {
+  refreshScales();
   const state = getCurrentUIState();
   const { dose, int: intv, inf: infn, mic: micv, gfr, wt, ld, ldc, ldi } = state;
   const drug = D[sel];
@@ -390,6 +379,8 @@ function update() {
   document.getElementById('m-cmin').innerHTML = displayTrough(sel, drug, r, state.targetContext) + ' <span class="mu">mg/L</span>';
   const context = state.targetContext;
   targetSelect.title = targetSelect.selectedOptions[0]?.textContent || '';
+  document.getElementById('target-label').textContent = targetSelect.title;
+  document.getElementById('mic').setAttribute('aria-valuetext', micv + ' mg/L');
   const metric = primaryMetric(sel, drug, r, context);
   const auc = metric.card === 'auc' ? metric : { label: 'AUC₂₄/MIC', value: r.aucMic };
   const peak = metric.card === 'cmaxmic' ? metric : { label: 'Cmax/MIC', value: r.cmaxTotalMic };
@@ -411,6 +402,11 @@ function update() {
     : 'Pico total de toda a simulação, incluindo o ataque, dividido pela MIC.';
 
   document.getElementById('model-note').textContent = modelNote(drug, state, r, metric);
+  const metrics = document.getElementById('ms');
+  const primary = document.getElementById('mc-' + metric.card);
+  if (primary !== metrics.firstElementChild) {
+    metrics.replaceChildren(primary, ...metricOrder.filter(item => item !== primary));
+  }
   for (const id of ['tmic', 'auc', 'cmaxmic', 'cmin']) {
     const active = metric.card === id;
     document.getElementById('mc-' + id).classList.toggle('primary', active);
@@ -420,14 +416,15 @@ function update() {
   // PK Info card
   const pkInfoViewModel = buildPkInfoViewModel(drug, r, wt);
   document.getElementById('pk-info').innerHTML = renderPkInfoHtml(pkInfoViewModel);
-  document.getElementById('pk-below-title').textContent = 'Parâmetros PK — ' + drug.l;
 
-  // Flash animation
-  document.querySelectorAll('.mv').forEach(function (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
+  document.querySelectorAll('.sc-btn, .dose-btn, .int-btn, .inf-btn').forEach(button => {
+    const pressed = String(button.matches('.active, .on'));
+    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+  });
 
   // Clinical summary cards + tabbed deep-dive
   updateClinicalCards(sel, drug, r, gfr, context);
-  updateClinicalTabs(sel, drug, r, gfr, context);
+  updateClinicalTabs(sel, drug, metric);
 
   // Chart
   document.getElementById('lg-cmp-item').style.display = cmpData ? 'flex' : 'none';
@@ -450,7 +447,7 @@ function pushUndo(st = captureState()) {
   if (undoStack.length > 0 && uiStatesEqual(undoStack[undoStack.length - 1], st)) return;
   undoStack.push(st);
   if (undoStack.length > MAX_UNDO) undoStack.shift();
-  undoBtn.disabled = false; undoBtn.style.opacity = '1';
+  undoBtn.disabled = false;
 }
 function popUndo() {
   if (undoStack.length === 0) return;
@@ -462,32 +459,24 @@ function popUndo() {
   applyUIState(st);
   update();
   _restoringUndo = false;
-  if (undoStack.length === 0) { undoBtn.disabled = true; undoBtn.style.opacity = '.4'; }
+  if (undoStack.length === 0) {
+    if (document.activeElement === undoBtn) document.getElementById('btn-snap').focus();
+    undoBtn.disabled = true;
+  }
 }
 
 // ─── Init all controls ───
 export function initControls() {
-  injectMetricIcons();
   injectDataIcons();
 
-  // Class tabs
-  const classes = [...new Set(Object.values(D).map(function (d) { return d.cat; }))];
-  const ctEl = document.getElementById('class-tabs');
-  const allBtn = document.createElement('button');
-  allBtn.textContent = 'Todos'; allBtn.className = 'on'; allBtn.dataset.c = 'all';
-  allBtn.addEventListener('click', function () { filterClass('all'); });
-  ctEl.appendChild(allBtn);
-  classes.forEach(function (c) {
-    const b = document.createElement('button'); b.textContent = c; b.dataset.c = c;
-    b.addEventListener('click', function () { filterClass(c); });
-    ctEl.appendChild(b);
-  });
-
-  function filterClass(c) {
-    activeClassFilter = c;
-    ctEl.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.c === c); });
+  const classes = new Set(Object.values(D).map(d => d.cat));
+  const filter = document.getElementById('class-tabs');
+  filter.append(new Option('Todas as classes', 'all'));
+  for (const name of classes) filter.append(new Option(name, name));
+  filter.addEventListener('change', () => {
+    activeClassFilter = filter.value;
     updateDrugFilter();
-  }
+  });
 
   const drugSearch = document.getElementById('drug-search');
   drugSearch.addEventListener('input', function () {
@@ -503,47 +492,31 @@ export function initControls() {
     ordered.forEach(function (k) {
       const d = D[k];
       const fav = isFavorite(k);
+      const row = document.createElement('div');
+      row.className = 'drug-row';
       const b = document.createElement('button');
-      b.className = 'db' + (k === sel ? ' on' : '');
-      b.type = 'button';
+      b.className = 'db';
       b.dataset.k = k;
-      b.dataset.name = d.l;
-      b.dataset.cat = d.cat;
-      b.innerHTML =
-        '<span class="db-info">' +
-          '<span class="db-name">' + d.l + '</span>' +
-          '<span class="db-cat">' + d.cat + '</span>' +
-        '</span>' +
-        '<span class="db-fav' + (fav ? ' on' : '') + '" role="button" tabindex="0" ' +
-          'aria-label="' + (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '">' +
-          icon(fav ? 'starFilled' : 'star', { size: 16 }) +
-        '</span>';
-      b.addEventListener('click', function (ev) {
-        const target = /** @type {HTMLElement} */ (ev.target);
-        if (target && target.closest('.db-fav')) {
-          ev.stopPropagation();
-          toggleFavorite(k);
-          renderDrugList();
-          updateDrugFilter();
-          return;
-        }
+      b.setAttribute('aria-pressed', String(k === sel));
+      b.innerHTML = '<span class="db-name">' + d.l + '</span>';
+      b.addEventListener('click', () => {
         if (!_restoringUndo) pushUndo();
         selectDrug(k);
+        setDrugListOpen(false);
+        btnSelectDrug.focus();
       });
-      const favBtn = b.querySelector('.db-fav');
-      if (favBtn) {
-        favBtn.addEventListener('keydown', function (ev) {
-          const ke = /** @type {KeyboardEvent} */ (ev);
-          if (ke.key === 'Enter' || ke.key === ' ') {
-            ke.preventDefault();
-            ke.stopPropagation();
-            toggleFavorite(k);
-            renderDrugList();
-            updateDrugFilter();
-          }
-        });
-      }
-      dg.appendChild(b);
+      const star = document.createElement('button');
+      star.className = 'db-fav' + (fav ? ' on' : '');
+      star.setAttribute('aria-label', (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + ' · ' + d.l);
+      star.innerHTML = icon(fav ? 'starFilled' : 'star', { size: 16 });
+      star.addEventListener('click', () => {
+        toggleFavorite(k);
+        renderDrugList();
+        updateDrugFilter();
+        dg.querySelector('.db[data-k="' + k + '"] + .db-fav').focus();
+      });
+      row.append(b, star);
+      dg.appendChild(row);
     });
   }
   renderDrugList();
@@ -553,7 +526,6 @@ export function initControls() {
     const b = document.createElement('button');
     b.className = 'sc-btn';
     b.textContent = s.l;
-    b.dataset.impact = scenarioImpactText(s);
     b.title = s.desc; b.dataset.drug = s.d;
     b.addEventListener('click', function () {
       if (!_restoringUndo) pushUndo();
@@ -621,18 +593,28 @@ export function initControls() {
   // MIC controls
   const micSlider = document.getElementById('mic');
   const micDisplay = document.getElementById('mic-n');
-  function updateMicDisplay() { micDisplay.value = micFromSlider(micSlider.value); }
-  micSlider.addEventListener('input', function () { updateMicDisplay(); updateEdited(); });
-  document.getElementById('mic-up').addEventListener('click', function () {
+  for (const value of MIC_STEPS) micDisplay.add(new Option(String(value), String(value)));
+  function chooseMic(index) {
     if (!_restoringUndo) pushUndo();
-    const idx = parseInt(micSlider.value);
-    if (idx < MIC_STEPS.length - 1) { micSlider.value = idx + 1; updateMicDisplay(); updateEdited(); }
+    micSlider.value = index;
+    micSlider.dispatchEvent(new Event('input'));
+  }
+  micDisplay.addEventListener('change', () => chooseMic(micDisplay.selectedIndex));
+  micSlider.addEventListener('input', () => {
+    micDisplay.value = micFromSlider(micSlider.value);
+    updateEdited();
   });
-  document.getElementById('mic-dn').addEventListener('click', function () {
-    if (!_restoringUndo) pushUndo();
-    const idx = parseInt(micSlider.value);
-    if (idx > 0) { micSlider.value = idx - 1; updateMicDisplay(); updateEdited(); }
+  // Label every third dilution. All steps remain available on the slider and select.
+  MIC_STEPS.forEach((value, index) => {
+    if (index % 3) return;
+    const mark = document.createElement('button');
+    mark.textContent = value;
+    mark.dataset.v = index;
+    mark.setAttribute('aria-label', value + ' mg/L');
+    mark.addEventListener('click', () => chooseMic(index));
+    document.getElementById('mic-btns').append(mark);
   });
+  initScales(pushUndo);
 
   // Loading dose toggle
   ldToggle.addEventListener('click', function () {
@@ -651,7 +633,7 @@ export function initControls() {
     const label = `${D[state.sel].l} ${dose} mg a cada ${interval} h · infusão de ${inf} min · ${wt} kg · função renal ${gfr} mL/min · ${loading}`;
     const component = D[state.sel].activeName;
     cmpData = { pts: result.pts, cmax: result.cmax, label: component ? label + ' · curva de ' + component : label };
-    document.getElementById('cmp-tag').style.display = 'inline';
+    document.getElementById('cmp-tag').hidden = false;
     document.getElementById('cmp-tag').textContent = cmpData.label;
     document.getElementById('btn-clear').style.display = '';
     this.classList.add('on');
@@ -659,9 +641,10 @@ export function initControls() {
   });
   document.getElementById('btn-clear').addEventListener('click', function () {
     cmpData = null;
-    document.getElementById('cmp-tag').style.display = 'none';
+    document.getElementById('cmp-tag').hidden = true;
     document.getElementById('btn-snap').classList.remove('on');
     this.style.display = 'none';
+    document.getElementById('btn-snap').focus();
     update();
   });
 
@@ -678,6 +661,9 @@ export function initControls() {
   // Undo hooks for sliders
   ['dose', 'int', 'inf', 'gfr', 'wt', 'ld', 'ldc', 'ldi', 'mic'].forEach(function (id) {
     const sl = document.getElementById(id);
+    sl.addEventListener('keydown', e => {
+      if (!e.repeat && /^(Arrow|Home|End|Page)/.test(e.key)) pushUndo();
+    });
     sl.addEventListener('mousedown', function () { if (!_restoringUndo) pushUndo(); });
     sl.addEventListener('touchstart', function () { if (!_restoringUndo) pushUndo(); }, { passive: true });
   });
@@ -690,13 +676,20 @@ export function initControls() {
   const overlay = document.getElementById('sb-overlay');
   const fabBtn = document.getElementById('fab-params');
 
-  function openDrawer() { sidebar.classList.add('drawer-open'); overlay.classList.add('show'); fabBtn.classList.add('hidden'); }
-  function closeDrawer() {
-    sidebar.classList.remove('drawer-open'); overlay.classList.remove('show'); fabBtn.classList.remove('hidden');
-    setTimeout(function () { if (chartRef.chart) chartRef.chart.resize(); }, 350);
+  function setDrawer(open) {
+    sidebar.classList.toggle('drawer-open', open);
+    overlay.classList.toggle('show', open);
+    fabBtn.setAttribute('aria-expanded', String(open));
+    fabBtn.textContent = open ? 'Fechar' : 'Parâmetros';
+    document.querySelector('main').inert = open;
+    document.querySelector('.tb').inert = open;
+    if (open) {
+      sidebar.scrollTop = 0;
+      btnSelectDrug.focus({ preventScroll: true });
+    } else if (window.innerWidth <= 768) fabBtn.focus();
   }
-
-  fabBtn.addEventListener('click', openDrawer);
+  function closeDrawer() { setDrawer(false); }
+  fabBtn.addEventListener('click', () => setDrawer(!sidebar.classList.contains('drawer-open')));
   overlay.addEventListener('click', closeDrawer);
 
   let touchStartY = 0;
@@ -714,9 +707,6 @@ export function initControls() {
   }
   window.addEventListener('resize', function () { checkViewport(); if (chartRef.chart) chartRef.chart.resize(); });
 
-  // PK-below toggle
-  document.getElementById('pk-below').addEventListener('click', function () { this.classList.toggle('open'); });
-
   targetSelect.addEventListener('change', () => {
     pushUndo({ ...getCurrentUIState(), targetContext: displayedSimulation.state.targetContext });
     update();
@@ -728,14 +718,13 @@ export function initControls() {
 
   // Drug selection toggle
   const btnSelectDrug = document.getElementById('btn-select-drug');
-  if(btnSelectDrug) {
-      btnSelectDrug.addEventListener('click', function() {
-          const content = document.getElementById('drug-selection-content');
-          const isHidden = content.style.display === 'none';
-          content.style.display = isHidden ? 'block' : 'none';
-          this.classList.toggle('open', isHidden);
-      });
+  const drugList = document.getElementById('drug-selection-content');
+  function setDrugListOpen(open) {
+    drugList.hidden = !open;
+    sidebar.scrollTop = 0;
+    btnSelectDrug.setAttribute('aria-expanded', String(open));
   }
+  btnSelectDrug.addEventListener('click', () => setDrugListOpen(drugList.hidden));
 
   // Initial drug selection
   selectDrug('meropenem');

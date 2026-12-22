@@ -28,7 +28,7 @@ describe('ui contract: undo restores every parameter-changing preset flow', () =
     await user.click(undoButton);
     expect(infusionInput.value).toBe('30');
 
-    await user.click(document.getElementById('mic-up'));
+    await user.selectOptions(micDisplay, '4');
     expect(micDisplay.value).toBe('4');
     await user.click(undoButton);
     expect(micDisplay.value).toBe('2');

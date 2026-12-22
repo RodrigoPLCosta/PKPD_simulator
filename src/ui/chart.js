@@ -3,7 +3,7 @@
  */
 import { displayTrough, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
-import { readThemeTokens } from './theme.js';
+import { colorSeries, readThemeTokens } from './theme.js';
 
 // Use the same reference and concentration fraction as the metric cards.
 export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, context) {
@@ -12,43 +12,43 @@ export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, conte
   const metric = primaryMetric(sel, drug, r, context);
   const threshold = micv * (metric.multiplier || 1);
   const ds = [
-    { label: 'Total', data: r.pts, borderColor: drug.col, borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: false, order: 1 }
+    { label: 'Total', data: r.pts, borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: false, order: 1 }
   ];
   if (!drug.noFree) {
-    ds.push({ label: 'Livre', data: r.fpts, borderColor: drug.col + '90', borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0.15, fill: false, order: 2 });
+    ds.push({ label: 'Livre', data: r.fpts, borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0.15, fill: false, order: 2 });
   }
   if (r.avibactam && (!context || context === 'joint')) {
-    ds.push({ label: 'Avibactam livre', data: r.avibactam.fpts, borderColor: theme.axisColor,
-      borderWidth: 1.75, borderDash: [3, 3], pointRadius: 0, fill: false, order: 2 });
+    ds.push({ label: 'Avibactam livre', data: r.avibactam.fpts, borderWidth: 1.75, borderDash: [2, 3], pointRadius: 0, fill: false, order: 2 });
   }
-  const line = (label, y, color) => ({
-    label, data: [{ x: 0, y }, { x: maxT, y }], borderColor: color, borderWidth: 1.5,
+  const line = (label, y) => ({
+    label, data: [{ x: 0, y }, { x: maxT, y }], borderWidth: 1.5,
     borderDash: [6, 4], pointRadius: 0, fill: false, order: 4
   });
-  ds.push(line(metric.multiplier === 4 ? '4 × MIC' : 'MIC', threshold, theme.error));
+  ds.push(line(metric.multiplier === 4 ? '4 × MIC' : 'MIC', threshold));
   if (metric.card === 'tmic') {
     const data = r.fpts.filter(p => p.x >= r.ssStart && p.x <= r.cminTime)
       .map(p => ({ x: p.x, y: Math.max(p.y, threshold) }));
     ds.push({ label: 'Fill', data, borderWidth: 0, pointRadius: 0,
-      fill: { target: { value: threshold }, above: drug.col + '28', below: 'transparent' }, order: 6 });
+      fill: { target: { value: threshold }, below: 'transparent' }, order: 6 });
   }
 
   if (metric.card === 'auc' && metric.field !== 'aucSS24') {
     const data = (metric.free ? r.fpts : r.pts).filter(p => p.x >= r.totalH - 24);
-    ds.push({ label: 'AUC24', data, borderWidth: 0, pointRadius: 0, backgroundColor: drug.col + '18', fill: { target: 'origin' }, order: 7 });
+    ds.push({ label: 'AUC24', data, borderWidth: 0, pointRadius: 0, fill: { target: 'origin' }, order: 7 });
   }
 
   if (metric.range) {
-    ds.push(line('Lo', metric.range.lo, theme.success), line('Hi', metric.range.hi, theme.success));
+    ds.push(line('Lo', metric.range.lo), line('Hi', metric.range.hi));
   }
   const yMax = Math.max(r.cmax, cmpData?.cmax || 0, threshold, metric.range?.hi || 0, 5) * 1.2;
   const cmaxPt = { x: r.cmaxTime, y: r.cmax };
   const cminPt = { x: r.cminTime, y: r.cmin };
-  ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 5, pointBackgroundColor: [drug.col, theme.axisColor], pointBorderColor: ['#fff', '#fff'], pointBorderWidth: 1.5, showLine: false, order: 0 });
+  ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 5, pointBorderWidth: 1.5, showLine: false, order: 0 });
 
   if (cmpData) {
-    ds.push({ label: 'Comparação', data: cmpData.pts, borderColor: theme.axisColor, borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, tension: 0.15, fill: false, order: 10 });
+    ds.push({ label: 'Comparação', data: cmpData.pts, borderWidth: 2, borderDash: [10, 4, 2, 4], pointRadius: 0, tension: 0.15, fill: false, order: 10 });
   }
+  colorSeries(ds, theme);
   return { ds, yMax, cmaxPt, cminPt, metric };
 }
 
@@ -59,12 +59,13 @@ export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, conte
 function drawDoseMarkers(ctx, chart, schedule, maxT, color) {
   const xScale = chart.scales.x;
   const top = chart.chartArea.top;
+  const scale = (chart.captionSize || 12) / 12;
   const left = chart.chartArea.left;
   const right = chart.chartArea.right;
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.25 * scale;
   const seen = new Set();
   for (let i = 0; i < schedule.length; i++) {
     const t = schedule[i].t;
@@ -75,12 +76,12 @@ function drawDoseMarkers(ctx, chart, schedule, maxT, color) {
     if (px < left - 1 || px > right + 1) continue;
     ctx.globalAlpha = 0.9;
     ctx.beginPath();
-    ctx.arc(px, top + 5, 3, 0, Math.PI * 2);
+    ctx.arc(px, top + 5 * scale, 3 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 0.45;
     ctx.beginPath();
-    ctx.moveTo(px, top + 9);
-    ctx.lineTo(px, top + 16);
+    ctx.moveTo(px, top + 9 * scale);
+    ctx.lineTo(px, top + 16 * scale);
     ctx.stroke();
   }
   ctx.restore();
@@ -91,57 +92,61 @@ function drawDoseMarkers(ctx, chart, schedule, maxT, color) {
  */
 export const pkLabelPlugin = {
   id: 'pkLabels',
+  beforeUpdate(chart) {
+    chart.captionSize = parseFloat(getComputedStyle(document.querySelector('.clg')).fontSize) || 12;
+  },
   afterDraw: function (chart) {
     const a = chart._pkAnnotations;
     if (!a) return;
 
     const theme = readThemeTokens();
     const ctx = chart.ctx;
+    const size = chart.captionSize || 12;
     const xScale = chart.scales.x;
     const yScale = chart.scales.y;
     ctx.save();
 
-    if (a.schedule) drawDoseMarkers(ctx, chart, a.schedule, a.maxT, a.drug.col);
+    if (a.schedule) drawDoseMarkers(ctx, chart, a.schedule, a.maxT, theme.accent);
+
+    // Keep labels legible over curves and MIC thresholds.
+    const compact = chart.chartArea.right - chart.chartArea.left < 480;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = theme.themeColor;
+    function label(text, x, y) {
+      ctx.strokeText?.(text, x, y);
+      ctx.fillText(text, x, y);
+    }
 
     const cxMax = xScale.getPixelForValue(a.cmax.x);
     const cyMax = yScale.getPixelForValue(a.cmax.y);
-    ctx.font = '500 9px "JetBrains Mono",monospace';
-    ctx.fillStyle = a.drug.col;
+    ctx.font = `500 ${size}px system-ui`;
+    ctx.fillStyle = theme.accent;
     ctx.textAlign = 'left';
-    const cmaxLabel = 'Cmax ' + a.cmax.y;
+    const cmaxLabel = compact ? 'Cmax' : 'Cmax ' + a.cmax.y;
     let labelX = cxMax + 10;
-    let labelY = cyMax - 2;
-    if (labelX + 80 > chart.chartArea.right) { ctx.textAlign = 'right'; labelX = cxMax - 10; }
-    if (labelY < chart.chartArea.top + 14) labelY = cyMax + 14;
-    if (cxMax <= chart.chartArea.right) ctx.fillText(cmaxLabel, labelX, labelY);
+    let labelY = cyMax - 8;
+    if (labelX + ctx.measureText(cmaxLabel).width > chart.chartArea.right) { ctx.textAlign = 'right'; labelX = cxMax - 10; }
+    if (labelY < chart.chartArea.top + size + 2) labelY = cyMax + size + 2;
+    if (cxMax <= chart.chartArea.right) label(cmaxLabel, labelX, labelY);
 
     const cxMin = xScale.getPixelForValue(a.cmin.x);
     const cyMin = yScale.getPixelForValue(a.cmin.y);
     ctx.fillStyle = theme.axisColor;
     ctx.textAlign = 'left';
-    const cminLabel = 'Cmin ' + displayTrough(a.sel, a.drug, a.r, a.context);
+    const cminLabel = compact ? 'Cmin' : 'Cmin ' + displayTrough(a.sel, a.drug, a.r, a.context);
     let cminLX = cxMin + 10;
-    let cminLY = cyMin + 14;
-    if (cminLX + 80 > chart.chartArea.right) { ctx.textAlign = 'right'; cminLX = cxMin - 10; }
-    if (cminLY > chart.chartArea.bottom - 4) cminLY = cyMin - 6;
-    if (cxMin <= chart.chartArea.right) ctx.fillText(cminLabel, cminLX, cminLY);
+    let cminLY = cyMin + size + 4;
+    if (cminLX + ctx.measureText(cminLabel).width > chart.chartArea.right) { ctx.textAlign = 'right'; cminLX = cxMin - 10; }
+    if (cminLY > chart.chartArea.bottom - 4) cminLY = cyMin - size - 4;
+    if (cxMin <= chart.chartArea.right) label(cminLabel, cminLX, cminLY);
 
     const metric = a.metric || primaryMetric(a.sel, a.drug, a.r, a.context);
     const narr = (a.context === 'joint' ? 'Ceftazidima ' : '') + metric.label + ' = ' + formatMetricValue(metric);
     const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
-    if (narr) {
-      ctx.font = '600 11px "DM Sans",-apple-system,sans-serif';
-      ctx.textAlign = 'right';
-      const tw = ctx.measureText(narr).width;
-      const px = chart.chartArea.right - 8;
-      const py = chart.chartArea.top + 18;
-      ctx.globalAlpha = 0.92;
-      ctx.fillStyle = theme.narrativeSurface;
-      ctx.fillRect(px - tw - 10, py - 12, tw + 18, 20);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = narrColor;
-      ctx.fillText(narr, px, py);
-    }
+    ctx.font = `600 ${size}px system-ui`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = narrColor;
+    ctx.fillText(narr, chart.chartArea.right - 8, chart.chartArea.top - size);
 
     ctx.restore();
   }
@@ -170,6 +175,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
     ? (metric.free ? 'AUC livre' : 'AUC total') : metric.label;
   document.getElementById('lg-mic').textContent = metric.multiplier === 4 ? '4 × MIC' : 'MIC';
 
+  const captionSize = ({ chart }) => chart.captionSize || 12;
   const tickStep = maxT > 96 ? 24 : maxT > 48 ? 12 : maxT > 24 ? 8 : 4;
 
   if (chartRef.chart) {
@@ -185,17 +191,18 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
       plugins: [pkLabelPlugin],
       options: {
         responsive: true, maintainAspectRatio: false,
-        animation: { duration: 400, easing: 'easeOutQuart' },
+        animation: false,
+        layout: { padding: { top: ctx => captionSize(ctx) * 2 + 4 } },
         interaction: { mode: 'nearest', axis: 'x', intersect: false },
         plugins: {
           legend: { display: false },
           tooltip: {
             backgroundColor: theme.tooltipBackground, borderColor: theme.tooltipBorder, borderWidth: 1,
-            titleFont: { family: 'JetBrains Mono', size: 11, weight: '500' }, bodyFont: { family: 'DM Sans', size: 11 },
-            titleColor: theme.tooltipTitle, bodyColor: theme.tooltipBody, padding: { top: 6, bottom: 6, left: 10, right: 10 }, cornerRadius: 8,
+            titleFont: { family: 'system-ui', size: captionSize, weight: '500' }, bodyFont: { family: 'system-ui', size: captionSize },
+            titleColor: theme.tooltipTitle, bodyColor: theme.tooltipBody, padding: 8, cornerRadius: 8,
             filter: function (i) { var lb = i.dataset.label; return lb === 'Total' || lb === 'Livre' || lb === 'Avibactam livre' || lb === 'MIC' || lb === '4 × MIC' || lb === 'Comparação'; },
             callbacks: {
-              title: function (c) { return 't = ' + c[0].parsed.x + 'h'; },
+              title: function (c) { return c.length ? 't = ' + c[0].parsed.x + 'h' : ''; },
               label: function (c) { return '  ' + c.dataset.label + ': ' + c.parsed.y.toFixed(1) + ' mg/L'; }
             }
           }
@@ -203,20 +210,21 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
         scales: {
           x: {
             type: 'linear', min: 0, max: maxT,
-            title: { display: true, text: 'Tempo (horas)', color: theme.axisColor, font: { family: 'DM Sans', size: 12, weight: '500' } },
-            ticks: { stepSize: tickStep, color: theme.axisColor, font: { family: 'JetBrains Mono', size: 10 }, padding: 4 },
+            title: { display: true, text: 'Tempo (horas)', color: theme.axisColor, font: { family: 'system-ui', size: captionSize, weight: '500' } },
+            ticks: { stepSize: tickStep, color: theme.axisColor, font: { family: 'system-ui', size: captionSize }, padding: 4 },
             grid: { color: theme.gridColor }, border: { color: theme.borderColor }
           },
           y: {
             min: 0, max: Math.ceil(yMax),
-            title: { display: true, text: 'Concentração (mg/L)', color: theme.axisColor, font: { family: 'DM Sans', size: 12, weight: '500' } },
-            ticks: { color: theme.axisColor, font: { family: 'JetBrains Mono', size: 10 }, padding: 6, callback: function (v) { return v % 1 === 0 ? v : ''; } },
+            title: { display: true, text: 'Concentração (mg/L)', color: theme.axisColor, font: { family: 'system-ui', size: captionSize, weight: '500' } },
+            ticks: { color: theme.axisColor, font: { family: 'system-ui', size: captionSize }, padding: 4, callback: function (v) { return v % 1 === 0 ? v : ''; } },
             grid: { color: theme.gridColor }, border: { color: theme.borderColor }
           }
         }
       }
     });
     chartRef.chart._pkAnnotations = annotations;
+    chartRef.chart.update('none');
   }
 }
 

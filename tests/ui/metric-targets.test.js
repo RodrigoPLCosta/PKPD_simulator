@@ -100,7 +100,7 @@ it('M05 — changing MIC preserves absolute exposure and switching drugs restore
   const card = document.querySelector('#mc-auc');
   const mic = document.querySelector('#mic-n');
   const previous = mic.value;
-  document.querySelector('#mic-up').click();
+  document.querySelector('#mic-btns [data-v="6"]').click();
   expect(mic.value).not.toBe(previous);
   expect(card).toHaveTextContent('107.17 mg·h/L');
   expect(document.querySelector('#info-alert')).toHaveTextContent('107.17 mg·h/L');

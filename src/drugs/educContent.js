@@ -2,7 +2,7 @@
 const EDU = {
   _tmic: {
     title: 'fT>MIC',
-    why: '<p>O índice mede a fração do último intervalo completo de manutenção em que a concentração livre ultrapassa a MIC. Os limiares experimentais de classe diferem da referência de 100% para programas de individualização em pacientes agudamente enfermos, uma sugestão condicional de certeza muito baixa.</p>',
+    why: '<p>fT&gt;MIC é a porcentagem do último intervalo completo de manutenção com concentração livre acima da MIC. A referência de 100% para individualização em pacientes agudamente enfermos é condicional, com certeza muito baixa.</p>',
     ref: '<a href="https://doi.org/10.1002/phar.2842">Consenso de infusão prolongada, 2023</a> · <a href="https://doi.org/10.1002/phar.70181">Consenso de individualização, 2026</a>'
   },
   _auc: {
@@ -11,14 +11,14 @@ const EDU = {
   },
   _trough: {
     title: 'Vale',
-    why: '<p>O vale é estimado imediatamente antes da próxima dose. A comparação com faixas de concentrações medidas é ilustrativa e não confirma que houve equilíbrio.</p>'
+    why: '<p>O vale é a concentração estimada antes da próxima dose. A comparação com valores medidos é ilustrativa e não confirma o equilíbrio.</p>'
   },
   _cmax: {
     title: 'Pico total',
-    why: '<p>A razão entre o pico total e a MIC depende do momento de amostragem. O máximo da curva pode ocorrer durante o ataque e diferir do pico de manutenção.</p>'
+    why: '<p>Cmax/MIC depende do momento da coleta. O pico total pode ocorrer no ataque e diferir do pico de manutenção.</p>'
   },
   meropenem: {
-    extra: '<p class="edu-tip">O limiar experimental de 40% difere de manter a concentração livre acima da MIC pelo intervalo inteiro. Manter a concentração acima de quatro vezes a MIC é um terceiro critério, mais exigente.</p>'
+    extra: '<p class="edu-tip">O limiar experimental é 40%. Manter a concentração livre acima de quatro vezes a MIC durante todo o intervalo é o critério mais exigente.</p>'
   },
   imipenem: {
     extra: '<p class="edu-tip">O volume usado aproxima os volumes de equilíbrio de 0,23 L/kg e por área de 0,28 L/kg observados em voluntários com cilastatina.</p>'

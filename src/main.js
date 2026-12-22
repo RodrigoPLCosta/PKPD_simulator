@@ -6,7 +6,6 @@
 
 /* ── Styles ── */
 import './styles/tokens.css';
-import './styles/theme.css';
 import './styles/base.css';
 import './styles/chart.css';
 import './styles/controls.css';
@@ -14,10 +13,8 @@ import './styles/controls.css';
 /* ── UI bootstrap ── */
 import { initControls, getChartRef } from './ui/controls.js';
 import { initTheme } from './ui/theme.js';
-import { initClinicalPanel } from './ui/clinicalPanel.js';
 
 /* ── Init ── */
-initClinicalPanel();
 initControls();
 initTheme(getChartRef());
 
