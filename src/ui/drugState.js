@@ -24,6 +24,9 @@ export function getDefaultDrugState(drugKey, drug, weight, patientState) {
   return {
     sel: drugKey,
     dose: initialDose,
+    doseSource: drug.mgkg ? 'catalog' : 'fixed',
+    ldSource: 'fixed',
+    infusionMode: 'fixed',
     int: drug.int,
     inf: drug.inf,
     mic: drug.mic,

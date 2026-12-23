@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { D } from '../src/drugs/index.js';
 import { adjustedHalfLife, calcAUC24, calcFtMIC, simulate } from '../src/engine/pkEngine.js';
-import { clampInfusionMinutes, getContinuousInfusionMinutes, getWeightBasedDose } from '../src/ui/controlLogic.js';
+import { clampInfusionMinutes, getInfusionMinutes, getWeightBasedDose } from '../src/ui/controlLogic.js';
 
 function analyticalCmax(dose, infMin, drug, wt, gfr) {
   const ah = adjustedHalfLife(drug.hl, drug.fr, gfr);
@@ -166,16 +166,16 @@ describe('controlLogic helpers', () => {
     expect(getWeightBasedDose(D.meropenem, 120)).toBe(D.meropenem.dose);
   });
 
-  it('updates continuous-infusion-like duration when the dosing interval changes', () => {
-    expect(getContinuousInfusionMinutes(480, 8, 12)).toBe(720);
+  it('updates continuous infusion duration when the dosing interval changes', () => {
+    expect(getInfusionMinutes(480, 'continuous', 12)).toBe(720);
   });
 
-  it('keeps infusion duration unchanged when the regimen is not continuous-like', () => {
-    expect(getContinuousInfusionMinutes(180, 8, 12)).toBe(180);
+  it('keeps infusion duration unchanged when the regimen is not continuous', () => {
+    expect(getInfusionMinutes(480, 'fixed', 12)).toBe(480);
   });
 
-  it('clamps continuous-infusion-like duration to the supported maximum', () => {
-    expect(getContinuousInfusionMinutes(1440, 24, 48)).toBe(1440);
-    expect(clampInfusionMinutes(2880)).toBe(1440);
+  it('clamps continuous infusion duration to the supported maximum', () => {
+    expect(getInfusionMinutes(1440, 'continuous', 48)).toBe(2880);
+    expect(clampInfusionMinutes(3000)).toBe(2880);
   });
 });
