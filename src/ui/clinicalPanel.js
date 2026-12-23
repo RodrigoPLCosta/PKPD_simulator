@@ -2,7 +2,7 @@
 
 import EDU from '../drugs/educContent.js';
 import { ADV } from '../drugs/index.js';
-import { avibactamPercent, getAlerts, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
+import { avibactamPercent, getAlerts, formatMetricValue } from '../engine/pkpdTargets.js';
 
 /**
  * Strip the leading bold "label" (e.g. "<b>Limitações do modelo:</b>") from
@@ -17,13 +17,12 @@ function stripLeadingLabel(html) {
 /**
  * Announce the result and show only applicable observations.
  */
-export function updateClinicalCards(sel, drug, r, gfr, context) {
+export function updateClinicalCards(sel, drug, r, gfr, state, summary) {
   const adv = ADV[sel];
-  const alerts = getAlerts(sel, drug, r, gfr, ADV, context);
+  const alerts = getAlerts(sel, drug, r, gfr, ADV, state);
   const dynamicAlerts = alerts.ms.slice(adv ? 3 : 0);
 
-  const summary = primaryMetric(sel, drug, r, context);
-  const joint = r.avibactam && context === 'joint';
+  const joint = summary.joint;
   const value = (joint ? 'Ceftazidima ' : '') + summary.label + ' = ' + formatMetricValue(summary);
   const secondary = joint ? 'Avibactam fT>1 mg/L = ' + avibactamPercent(r) + '%' : '';
   if (joint) {
@@ -32,7 +31,7 @@ export function updateClinicalCards(sel, drug, r, gfr, context) {
     extra.textContent = secondary;
     document.getElementById('m-tmic-s').prepend(extra);
   }
-  const announcement = [value, secondary, summary.status.text].filter(Boolean).join(' · ');
+  const announcement = [summary.context, value, secondary, summary.status.text, document.getElementById('model-note').textContent].filter(Boolean).join(' · ');
   const live = document.querySelector('#info-status .info-card-text');
   if (live.textContent !== announcement) live.textContent = announcement;
 

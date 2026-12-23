@@ -1,10 +1,10 @@
 import { micFromSlider } from './micScale.js';
 
-export const parameters = ['wt', 'gfr', 'dose', 'int', 'inf', 'ld', 'ldc', 'ldi', 'mic'];
+export const parameters = ['wt', 'gfr', 'dose', 'int', 'inf', 'ld', 'ldInf', 'ldc', 'ldi', 'mic'];
 
 // Keep unfinished text in the field. Only a confirmed, normalized number
 // crosses into history. Pointer drags and held keys follow the same rule.
-export function bindParameterInputs({ preview, confirm, cancel }) {
+export function bindParameterInputs({ preview, confirm, cancel, onLimit }) {
   let draft;
 
   function finish() {
@@ -14,8 +14,11 @@ export function bindParameterInputs({ preview, confirm, cancel }) {
     if (field) {
       if (field.value === '') return cancel();
       // The paired range applies the current drug's bounds and step.
+      const requested = field.valueAsNumber;
       range.value = field.value;
-      confirm(id, range.valueAsNumber);
+      const normalized = range.valueAsNumber;
+      confirm(id, normalized);
+      if (requested !== normalized) onLimit(field, normalized);
     } else if (value !== undefined) {
       if (value === startValue) cancel();
       else confirm(id, value);

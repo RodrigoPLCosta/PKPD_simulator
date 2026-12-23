@@ -1,30 +1,31 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { displayTrough, primaryMetric, formatMetricValue } from '../engine/pkpdTargets.js';
+import { displayConcentration, displayTrough, primaryMetric, formatMetricValue, avibactamPercent } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { colorSeries, readThemeTokens } from './theme.js';
 
 // Use the same reference and concentration fraction as the metric cards.
-export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, context) {
+export function buildDatasets(sel, drug, r, micv, intv, cmpData) {
   const theme = readThemeTokens();
-  const maxT = Math.min(viewMaxH || r.totalH, r.totalH);
-  const metric = primaryMetric(sel, drug, r, context);
-  const threshold = micv * (metric.multiplier || 1);
+  const maxT = r.totalH;
+  const metric = primaryMetric(sel, drug, r);
+  const threshold = micv;
   const ds = [
-    { label: 'Total', data: r.pts, borderWidth: 2.5, pointRadius: 0, tension: 0.15, fill: false, order: 1 }
+    { label: 'Total', data: r.pts, borderWidth: 2.5, pointRadius: 0, tension: 0, fill: false, order: 1 }
   ];
   if (!drug.noFree) {
-    ds.push({ label: 'Livre', data: r.fpts, borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0.15, fill: false, order: 2 });
+    ds.push({ label: 'Livre', data: r.fpts, borderWidth: 1.5, borderDash: [5, 3], pointRadius: 0, tension: 0, fill: false, order: 2 });
   }
-  if (r.avibactam && (!context || context === 'joint')) {
+  if (r.avibactam) {
     ds.push({ label: 'Avibactam livre', data: r.avibactam.fpts, borderWidth: 1.75, borderDash: [2, 3], pointRadius: 0, fill: false, order: 2 });
   }
   const line = (label, y) => ({
     label, data: [{ x: 0, y }, { x: maxT, y }], borderWidth: 1.5,
     borderDash: [6, 4], pointRadius: 0, fill: false, order: 4
   });
-  ds.push(line(metric.multiplier === 4 ? '4 × MIC' : 'MIC', threshold));
+  ds.push(line('MIC', threshold));
+  if (r.avibactam) ds.push(line('Limiar do avibactam', 1));
   if (metric.card === 'tmic') {
     const data = r.fpts.filter(p => p.x >= r.ssStart && p.x <= r.cminTime)
       .map(p => ({ x: p.x, y: Math.max(p.y, threshold) }));
@@ -32,21 +33,25 @@ export function buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, conte
       fill: { target: { value: threshold }, below: 'transparent' }, order: 6 });
   }
 
-  if (metric.card === 'auc' && metric.field !== 'aucSS24') {
-    const data = (metric.free ? r.fpts : r.pts).filter(p => p.x >= r.totalH - 24);
+  if (metric.card === 'auc' && metric.field !== 'aucSS24' && r.aucStart != null) {
+    const data = (metric.free ? r.fpts : r.pts).filter(p => p.x >= r.aucStart && p.x <= r.aucStart + 24);
     ds.push({ label: 'AUC24', data, borderWidth: 0, pointRadius: 0, fill: { target: 'origin' }, order: 7 });
   }
 
   if (metric.range) {
     ds.push(line('Lo', metric.range.lo), line('Hi', metric.range.hi));
   }
-  const yMax = Math.max(r.cmax, cmpData?.cmax || 0, threshold, metric.range?.hi || 0, 5) * 1.2;
-  const cmaxPt = { x: r.cmaxTime, y: r.cmax };
-  const cminPt = { x: r.cminTime, y: r.cmin };
-  ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt], borderWidth: 0, pointRadius: 5, pointBorderWidth: 1.5, showLine: false, order: 0 });
+  const yMax = Math.max(r.raw.cmax, cmpData?.cmax || 0, threshold, metric.range?.hi || 0, 5) * 1.2;
+  const cmaxPt = { x: r.cmaxTime, y: r.raw.cmax };
+  const day4 = metric.field === 'day4Trough';
+  const cminPt = day4 ? (r.day4Time == null ? null : { x: r.day4Time, y: r.raw.day4Trough })
+    : { x: r.cminTime, y: r.raw.cmin };
+  const samplePt = metric.field === 'sampleMic' && r.sampleTime != null
+    ? { x: r.sampleTime, y: r.raw.sample } : null;
+  ds.push({ label: 'Cmax/Cmin', data: [cmaxPt, cminPt, samplePt].filter(Boolean), borderWidth: 0, pointRadius: 5, pointBorderWidth: 1.5, showLine: false, order: 0 });
 
   if (cmpData) {
-    ds.push({ label: 'Comparação', data: cmpData.pts, borderWidth: 2, borderDash: [10, 4, 2, 4], pointRadius: 0, tension: 0.15, fill: false, order: 10 });
+    ds.push({ label: 'Comparação', data: cmpData.pts, borderWidth: 2, borderDash: [10, 4, 2, 4], pointRadius: 0, tension: 0, fill: false, order: 10 });
   }
   colorSeries(ds, theme);
   return { ds, yMax, cmaxPt, cminPt, metric };
@@ -122,52 +127,65 @@ export const pkLabelPlugin = {
     ctx.font = `500 ${size}px system-ui`;
     ctx.fillStyle = theme.accent;
     ctx.textAlign = 'left';
-    const cmaxLabel = compact ? 'Cmax' : 'Cmax ' + a.cmax.y;
+    const cmaxLabel = compact ? 'Cmax' : 'Cmax ' + a.r.cmax;
     let labelX = cxMax + 10;
     let labelY = cyMax - 8;
     if (labelX + ctx.measureText(cmaxLabel).width > chart.chartArea.right) { ctx.textAlign = 'right'; labelX = cxMax - 10; }
     if (labelY < chart.chartArea.top + size + 2) labelY = cyMax + size + 2;
     if (cxMax <= chart.chartArea.right) label(cmaxLabel, labelX, labelY);
 
-    const cxMin = xScale.getPixelForValue(a.cmin.x);
-    const cyMin = yScale.getPixelForValue(a.cmin.y);
-    ctx.fillStyle = theme.axisColor;
-    ctx.textAlign = 'left';
-    const cminLabel = compact ? 'Cmin' : 'Cmin ' + displayTrough(a.sel, a.drug, a.r, a.context);
-    let cminLX = cxMin + 10;
-    let cminLY = cyMin + size + 4;
-    if (cminLX + ctx.measureText(cminLabel).width > chart.chartArea.right) { ctx.textAlign = 'right'; cminLX = cxMin - 10; }
-    if (cminLY > chart.chartArea.bottom - 4) cminLY = cyMin - size - 4;
-    if (cxMin <= chart.chartArea.right) label(cminLabel, cminLX, cminLY);
+    const metric = a.metric;
+    const caption = metric.field === 'day4Trough' ? 'Vale D4' : a.r.continuous ? 'Fim' : 'Vale';
+    if (a.cmin && a.cmin.x !== a.cmax.x) {
+      const x = xScale.getPixelForValue(a.cmin.x);
+      const y = yScale.getPixelForValue(a.cmin.y);
+      ctx.fillStyle = theme.axisColor;
+      const text = compact ? caption : caption + ' ' + displayTrough(a.sel, a.drug, a.r);
+      const flip = x + 10 + ctx.measureText(text).width > chart.chartArea.right;
+      ctx.textAlign = flip ? 'right' : 'left';
+      label(text, x + (flip ? -10 : 10), y + size + 8 > chart.chartArea.bottom ? y - size - 4 : y + size + 4);
+    }
 
-    const metric = a.metric || primaryMetric(a.sel, a.drug, a.r, a.context);
-    const narr = (a.context === 'joint' ? 'Ceftazidima ' : '') + metric.label + ' = ' + formatMetricValue(metric);
+    const narr = metric.joint
+      ? `Ceftazidima ${formatMetricValue(metric)} · Avibactam ${avibactamPercent(a.r)}%`
+      : metric.label + ' = ' + formatMetricValue(metric);
     const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
     ctx.font = `600 ${size}px system-ui`;
     ctx.textAlign = 'right';
-    ctx.fillStyle = narrColor;
-    ctx.fillText(narr, chart.chartArea.right - 8, chart.chartArea.top - size);
+    ctx.fillStyle = metric.joint ? theme.tooltipTitle : narrColor;
+    ctx.fillText(narr, chart.chartArea.right - 8, chart.chartArea.top - size, chart.chartArea.right - chart.chartArea.left);
 
     ctx.restore();
   }
 };
 
-const tooltipSeries = new Set(['Total', 'Livre', 'Avibactam livre', 'MIC', '4 × MIC', 'Comparação']);
-const pointLabel = (label, y) => label + ': ' + y.toFixed(1) + ' mg/L';
+const tooltipSeries = new Set(['Total', 'Livre', 'Avibactam livre', 'MIC', 'Limiar do avibactam', 'Comparação']);
+function pointLabel(label, y, annotations) {
+  const joint = annotations.metric.joint;
+  const name = joint && label === 'MIC' ? 'MIC da associação'
+    : joint && ['Total', 'Livre'].includes(label) ? 'Ceftazidima ' + label.toLowerCase() : label;
+  const threshold = label === 'Avibactam livre' ? 1 : label === 'Livre' ? annotations.micv : undefined;
+  const value = label === 'MIC' ? y : displayConcentration(y, threshold);
+  return name + ': ' + value + ' mg/L';
+}
 
 function bindChartTime(chart, slider) {
   function inspect() {
     const index = slider.valueAsNumber;
     const x = chart.data.datasets[0].data[index].x;
     const active = [];
-    const labels = [x + ' h'];
+    const labels = [Number(x.toFixed(5)) + ' h'];
     chart.data.datasets.forEach(({ label, data }, datasetIndex) => {
       if (!tooltipSeries.has(label)) return;
       // The comparison may have a different sampling grid.
-      const i = data[index]?.x === x ? index : data.findIndex(point => point.x === x);
-      if (i < 0) return;
+      const constant = label === 'MIC' || label === 'Limiar do avibactam';
+      const i = constant ? 0 : data[index]?.x === x ? index : data.findIndex(point => point.x === x);
+      if (i < 0) {
+        if (label === 'Comparação') labels.push('Comparação sem amostra neste instante');
+        return;
+      }
       active.push({ datasetIndex, index: i });
-      labels.push(pointLabel(label, data[i].y));
+      labels.push(pointLabel(label, data[i].y, chart._pkAnnotations));
     });
     slider.setAttribute('aria-valuetext', labels.join(', '));
     chart.tooltip.setActiveElements(active, { x: chart.scales.x.getPixelForValue(x), y: chart.chartArea.top });
@@ -186,31 +204,31 @@ function bindChartTime(chart, slider) {
   return inspect;
 }
 
-export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH, context) {
+export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
   const theme = readThemeTokens();
-  const { ds, yMax, cmaxPt, cminPt, metric } = buildDatasets(sel, drug, r, micv, intv, cmpData, viewMaxH, context);
-  const maxT = Math.min(viewMaxH || r.totalH, r.totalH);
+  const { ds, yMax, cmaxPt, cminPt, metric } = buildDatasets(sel, drug, r, micv, intv, cmpData);
+  const maxT = r.totalH;
 
   const annotations = {
-    cmax: cmaxPt, cmin: cminPt, drug, r, micv, intv, maxT, yMax, metric, context,
+    cmax: cmaxPt, cmin: cminPt, drug, r, micv, intv, maxT, yMax, metric,
     sel, schedule: r.schedule
   };
-  const joint = r.avibactam && (!context || context === 'joint');
+  const joint = !!r.avibactam;
   document.getElementById('lg-avi').hidden = !joint;
   document.getElementById('lg-total').textContent = joint ? 'Ceftazidima total' : 'Total';
   document.getElementById('lg-free').lastChild.textContent = joint ? 'Ceftazidima livre' : 'Livre';
   document.getElementById('lg-free').hidden = !!drug.noFree;
   document.getElementById('lg-target').hidden = !metric.range;
-  document.getElementById('lg-fill').hidden = !['tmic','auc'].includes(metric.card) || metric.field === 'aucSS24';
+  document.getElementById('lg-fill').hidden = !ds.some(d => d.label === 'Fill' || d.label === 'AUC24');
   document.getElementById('lg-fill-text').textContent = metric.card === 'auc'
-    ? (metric.free ? 'AUC livre' : 'AUC total') : metric.label;
-  document.getElementById('lg-mic').textContent = metric.multiplier === 4 ? '4 × MIC' : 'MIC';
+    ? (metric.free ? 'AUC livre' : 'AUC total') : joint ? 'Ceftazidima · fT>MIC' : metric.label;
+  document.getElementById('lg-mic').textContent = joint ? 'MIC da associação' : 'MIC';
 
   const captionSize = ({ chart }) => chart.captionSize || 12;
   const tickStep = maxT > 96 ? 24 : maxT > 48 ? 12 : maxT > 24 ? 8 : 4;
 
   const slider = document.getElementById('chart-time');
-  slider.max = ds[0].data.findLastIndex(point => point.x <= maxT);
+  slider.max = ds[0].data.length - 1;
   if (chartRef.chart) {
     chartRef.chart.data.datasets = ds;
     chartRef.chart._pkAnnotations = annotations;
@@ -236,8 +254,11 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMax
             titleColor: theme.tooltipTitle, bodyColor: theme.tooltipBody, padding: 8, cornerRadius: 8,
             filter: i => tooltipSeries.has(i.dataset.label),
             callbacks: {
-              title: function (c) { return c.length ? 't = ' + c[0].parsed.x + 'h' : ''; },
-              label: function (c) { return '  ' + pointLabel(c.dataset.label, c.parsed.y); }
+              title(items) {
+                const sample = items.find(i => !['MIC', 'Limiar do avibactam'].includes(i.dataset.label));
+                return sample ? 't = ' + Number(sample.parsed.x.toFixed(5)) + ' h' : '';
+              },
+              label: function (c) { return '  ' + pointLabel(c.dataset.label, c.parsed.y, c.chart._pkAnnotations); }
             }
           }
         },

@@ -37,7 +37,7 @@ it('keeps a manual shortcut across weight changes and restores the catalog rule'
   undo();
   undo();
   input('wt', 90);
-  expect(el('dose-n')).toHaveValue(1750);
+  expect(el('dose-n')).toHaveValue(1800);
 });
 
 it('cancels incomplete edits and commits successive Enter gestures without blur', () => {
@@ -97,10 +97,10 @@ it('distinguishes a confirmed fixed amount from a matching weight-based dose', (
   field.blur();
   fireEvent.pointerDown(el('dose'));
   input('dose', 1200);
-  input('dose', 1500);
+  input('dose', 1400);
   fireEvent.pointerUp(el('dose'));
   input('wt', 90);
-  expect(field).toHaveValue(1750);
+  expect(field).toHaveValue(1800);
   undo();
   document.querySelector('.dose-btn[data-v="1500"]').click();
   input('wt', 90);
@@ -109,10 +109,10 @@ it('distinguishes a confirmed fixed amount from a matching weight-based dose', (
   undo();
   field.focus();
   input('dose-n', '');
-  input('dose-n', 1500);
+  input('dose-n', 1400);
   field.blur();
   input('wt', 90);
-  expect(field).toHaveValue(1500);
+  expect(field).toHaveValue(1400);
 });
 
 it('preserves IC at the end of the scale and after returning to the same duration', () => {

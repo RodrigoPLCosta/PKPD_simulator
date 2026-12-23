@@ -28,7 +28,7 @@
  */
 export function infusionPhase(t, dose, tInf, ke, Vd) {
   const R0 = dose / tInf;
-  return (R0 / (ke * Vd)) * (1 - Math.exp(-ke * t));
+  return (R0 / (ke * Vd)) * -Math.expm1(-ke * t);
 }
 
 /**
@@ -125,7 +125,7 @@ function integrateExposure(times, values, ke, drug, free, micV, ssStart, cminTim
       return -Math.log1p((a - c) / span) / ke;
     };
 
-    if (start >= aucStart) {
+    if (aucStart !== null && start >= aucStart && end <= aucStart + 24) {
       // Integrate C and C² exactly. Linear binding makes free C quadratic in C
       // between the two knots, and proportional to C outside those bounds.
       const knees = binding ? binding.map(([x]) => x)
@@ -178,7 +178,11 @@ function integrateExposure(times, values, ke, drug, free, micV, ssStart, cminTim
     above4 += timeAbove(4 * micV);
   }
 
-  return { auc24, freeAuc24, above, above4 };
+  return {
+    auc24: aucStart === null ? null : auc24,
+    freeAuc24: aucStart === null || drug.noFree ? null : freeAuc24,
+    above, above4
+  };
 }
 
 /**
@@ -194,24 +198,29 @@ function integrateExposure(times, values, ke, drug, free, micV, ssStart, cminTim
  * @param {number} [ldCount=0] - Number of loading doses
  * @param {number} [ldInt=12] - Loading dose interval (hours)
  * @param {string} [drugKey=''] - Drug key for determining totalH
+ * @param {number} [ldInfMin] - Loading infusion duration (minutes), defaults to maintenance
  * @returns {SimulationResult} Simulation results
  */
-export function simulate(dose, intH, infMin, drug, gfr, micV, wt, ldose = 0, ldCount = 0, ldInt = 12, drugKey = '') {
-  const result = simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCount, ldInt, drugKey);
+export function simulate(dose, intH, infMin, drug, gfr, micV, wt, ldose = 0, ldCount = 0, ldInt = 12, drugKey = '', ldInfMin = infMin) {
+  const result = simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCount, ldInt, drugKey, ldInfMin);
   if (drug.avibactam) {
     // The inhibitor's fixed free concentration threshold is independent of the antibiotic MIC.
-    result.avibactam = simulateComponent(dose, intH, infMin, drug.avibactam, gfr, 1, wt, ldose, ldCount, ldInt, drugKey);
+    result.avibactam = simulateComponent(dose, intH, infMin, drug.avibactam, gfr, 1, wt, ldose, ldCount, ldInt, drugKey, ldInfMin);
   }
   return result;
 }
 
 /** @returns {SimulationResult} */
-function simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCount, ldInt, drugKey) {
+function simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCount, ldInt, drugKey, ldInfMin) {
   const baseHL = drug.clPerKg ? Math.LN2 * drug.vdkg / drug.clPerKg : drug.hl;
-  const ah = drug.fixedClearance ? baseHL : adjustedHalfLife(baseHL, drug.fr, gfr);
-  const ke = Math.LN2 / ah;
+  // Use the supplied clearance directly. Round trips through half-life can
+  // move an asymptotic free concentration across a strict threshold.
   const Vd = drug.vdkg * wt;
-  const clearance = ke * Vd;
+  const baseline = drug.clPerKg ? drug.clPerKg * wt : Math.LN2 * Vd / baseHL;
+  const renalFactor = drug.fixedClearance ? 1 : 1 + drug.fr * (Math.max(gfr, 5) - 120) / 120;
+  const clearance = baseline * renalFactor;
+  const ke = clearance / Vd;
+  const ah = Math.LN2 / ke;
   const activeFraction = drug.activeFraction ?? 1;
   const binding = drug.bindingPoints;
   function free(c) {
@@ -221,6 +230,7 @@ function simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCou
     return c * (1 - lowBound + fraction * (lowBound - highBound));
   }
   const tInfH = Math.max(infMin / 60, 0.01);
+  const loadH = Math.max(ldInfMin / 60, 0.01);
   const defaultH = drugKey === 'teicoplanin' ? 168 : drugKey === 'fluconazole' ? 96 : drugKey === 'amphoB_lipo' ? 72 : 48;
   if (!Number.isFinite(intH) || intH <= 0) throw new RangeError('Invalid dosing interval');
 
@@ -235,42 +245,86 @@ function simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCou
   // Keep partial cycles on the chart but evaluate only complete maintenance cycles.
   const firstMaint = nLd ? (nLd - 1) * ldInterval + intH : 0;
   const totalH = Math.max(defaultH, firstMaint + intH);
+  const continuous = tInfH === intH;
+  const overlap = tInfH > intH || (nLd > 0 && loadH > intH) || (nLd > 1 && loadH > ldInterval);
+  const css = continuous && !overlap ? steadyConcentration() : null;
+  function steadyConcentration() {
+    if (!drug.clPerKg || !drug.activeFraction || binding || drug.fixedClearance || drug.pb === 1) {
+      return dose * activeFraction / intH / clearance;
+    }
+    // For the two components of ceftazidime/avibactam, evaluate free Css
+    // as one ratio. In percent and cL/h at 70 kg the catalog constants are
+    // integers. This preserves exact ties without rounding or a tolerance.
+    const massPct = activeFraction * 100;
+    const freePct = 100 - drug.pb * 100;
+    const cl70 = drug.clPerKg * 70 * 100;
+    const renal = 100 * 120 + (drug.fr * 100) * (Math.max(gfr, 5) - 120);
+    const freeCss = dose * massPct * freePct * 70 * 120 / (intH * cl70 * wt * renal);
+    return freeCss / (1 - drug.pb);
+  }
   let ssStart = firstMaint;
+  let aucStart = null;
+  let sampleTime = null;
+
   for (let t = firstMaint; t < totalH; t += intH) {
     schedule.push({ t, d: dose * activeFraction });
     if (t + intH <= totalH) ssStart = t;
+    if (t + 24 <= totalH) aucStart = t;
+    // The sample can be available even if the whole cycle isn't yet visible.
+    const collection = t + tInfH + 0.5;
+    if (!overlap && collection < t + intH && collection <= totalH) sampleTime = collection;
   }
   const cminTime = ssStart + intH;
+  const durationAt = t => t < firstMaint ? loadH : tInfH;
+  const day4 = schedule.findIndex(({ t }) => t >= 72 && t < 96);
+  let day4Time = null;
+  if (day4 > 0 && !overlap && !continuous) {
+    const previous = schedule[day4 - 1].t;
+    if (previous + durationAt(previous) < schedule[day4].t) day4Time = schedule[day4].t;
+  }
 
   function concentrationAt(t) {
     let c = 0;
     for (const entry of schedule) {
       const elapsed = t - entry.t;
       if (elapsed <= 0) break;
-      const infused = infusionPhase(Math.min(elapsed, tInfH), entry.d, tInfH, ke, Vd);
-      c += elapsed <= tInfH ? infused : postInfusionPhase(elapsed - tInfH, infused, ke);
+      // Consecutive equal-rate bags are one input. From the first maintenance
+      // dose, the profile approaches Css monotonically from its initial side.
+      if (css !== null && entry.t === firstMaint) {
+        c += css * -Math.expm1(-ke * elapsed);
+        break;
+      }
+      const duration = durationAt(entry.t);
+      const infused = infusionPhase(Math.min(elapsed, duration), entry.d, duration, ke, Vd);
+      c += elapsed <= duration ? infused : postInfusionPhase(elapsed - duration, infused, ke);
     }
     return c;
   }
 
-  // A constant infusion rate between successive starts/ends makes each segment
-  // monotone, even with overlapping doses. The chart grid never sets a target.
-  const events = new Set([0, totalH - 24, totalH, ssStart, cminTime]);
+  // Integrate between exact events, independently of the plotting grid.
+  const events = new Set([0, totalH, ssStart, cminTime]);
+  if (aucStart !== null) {
+    events.add(aucStart);
+    events.add(aucStart + 24);
+  }
   for (const { t } of schedule) {
     events.add(t);
-    events.add(Math.min(t + tInfH, totalH));
+    events.add(Math.min(t + durationAt(t), totalH));
   }
   const times = [...events].sort((a, b) => a - b);
   const values = times.map(concentrationAt);
   const cmax = Math.max(...values);
   const cmaxTime = times[values.indexOf(cmax)];
-  const maintenancePeak = tInfH <= intH ? concentrationAt(ssStart + tInfH) : null;
+  const maintenancePeak = !continuous && !overlap ? concentrationAt(ssStart + tInfH) : null;
+  const sample = sampleTime === null ? null : concentrationAt(sampleTime);
+  const day4Trough = day4Time === null ? null : concentrationAt(day4Time);
   const cmin = concentrationAt(cminTime);
 
   const { auc24, freeAuc24, above, above4 } = integrateExposure(
-    times, values, ke, drug, free, micV, ssStart, cminTime, totalH - 24
+    times, values, ke, drug, free, micV, ssStart, cminTime, aucStart
   );
 
+  if (sampleTime !== null) events.add(sampleTime);
   /** @type {SimulationPoint[]} */
   const pts = [];
   /** @type {SimulationPoint[]} */
@@ -279,26 +333,40 @@ function simulateComponent(dose, intH, infMin, drug, gfr, micV, wt, ldose, ldCou
   for (let i = 0; i < totalH * samplesPerHour; i++) events.add(i / samplesPerHour);
   for (const x of [...events].sort((a, b) => a - b)) {
     const c = concentrationAt(x);
-    pts.push({ x, y: Math.round(c * 100) / 100 });
+    pts.push({ x, y: c });
     if (!drug.noFree) fpts.push({ x, y: free(c) });
   }
 
   const ratio = value => micV > 0 ? value / micV : 0;
-  const percent = duration => drug.noFree ? null : Math.min(100, duration / intH * 100);
+  function percent(duration, threshold) {
+    if (drug.noFree) return null;
+    // At exact equality with Css, finite-time C(t) remains on the same
+    // side of the limit as C(firstMaint), even after exp(-kt) loses digits.
+    if (css !== null && free(css) === threshold) {
+      return free(concentrationAt(firstMaint)) > threshold ? 100 : 0;
+    }
+    return Math.min(100, duration / intH * 100);
+  }
   const raw = {
-    cmax, cmin, maintenancePeak, auc24,
+    cmax, cmin, maintenancePeak, auc24, sample, day4Trough, css,
+    freeCss: css === null || drug.noFree ? null : free(css),
+    sampleMic: sample === null ? null : ratio(sample),
     maintenancePeakMic: maintenancePeak === null ? null : ratio(maintenancePeak),
     aucSS24: dose * activeFraction / clearance * (24 / intH),
-    aucMic: ratio(auc24),
-    freeAucMic: drug.noFree ? null : ratio(freeAuc24),
+    aucMic: auc24 === null ? null : ratio(auc24),
+    freeAucMic: freeAuc24 === null ? null : ratio(freeAuc24),
     cmaxMic: drug.noFree ? null : ratio(free(cmax)),
     cmaxTotalMic: ratio(cmax),
-    pctMIC: percent(above),
-    pct4MIC: percent(above4)
+    pctMIC: percent(above, micV),
+    pct4MIC: percent(above4, 4 * micV)
   };
   const rounded = (value, factor = 1) => value === null ? null : Math.round(value * factor) / factor;
   return {
     pts, fpts, raw, cmaxTime, cminTime, baseHL, clearance,
+    mic: micV, aucStart, sampleTime, day4Time, continuous, overlap,
+    loadingMgKg: nLd ? ldose / wt : 0, loadingCount: nLd, loadingInterval: ldInterval,
+    sample: rounded(sample, 10), sampleMic: rounded(raw.sampleMic, 10),
+    day4Trough: rounded(day4Trough, 10), css: rounded(css, 10), freeCss: rounded(raw.freeCss, 10),
     cmax: rounded(cmax, 10), cmin: rounded(cmin, 10),
     maintenancePeak: rounded(maintenancePeak, 10),
     maintenancePeakMic: rounded(raw.maintenancePeakMic, 10),

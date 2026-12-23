@@ -2,7 +2,7 @@
   "polymyxinB": {
     "l": "Polimixina B",
     "cat": "Polimixina",
-    "dose": 100,
+    "dose": 87.5,
     "int": 12,
     "inf": 60,
     "mic": 1,
@@ -12,20 +12,18 @@
     "pb": 0.58,
     "fixedClearance": true,
     "pk": "AUC-dep.",
-    "tgt": "AUC₂₄,ss total de 50–100 mg·h/L como faixa proposta",
+    "tgt": "AUC₂₄,ss total de 50–100 mg·h/L como faixa proposta para infecção sistêmica",
     "tl": null,
     "tt": "auc",
     "col": "#22d3ee",
     "dMin": 25,
     "dMax": 300,
-    "dStep": 25,
     "ints": [12],
-    "doses": [50, 75, 100, 150, 200],
+    "doses": [50, 75, 87.5, 100, 150, 200],
     "infP": [{"l": "60min", "v": 60}],
     "mgkg": 1.25,
-    "std": "1.5-2.5 mg/kg/dia div. 12/12h · Loading: 2-2.5 mg/kg",
-    "ren": [{"g": 0, "r": "Não ajustar pela TFG neste modelo. A excreção urinária é pequena."}],
-    "info": "<a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC8908148/\" target=\"_blank\" rel=\"noopener noreferrer\">revisão sistemática de modelos populacionais</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/23697744/\" target=\"_blank\" rel=\"noopener noreferrer\">Sandri et al., Clinical Infectious Diseases, 2013</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC7437259/\" target=\"_blank\" rel=\"noopener noreferrer\">consenso internacional</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10260281/\" target=\"_blank\" rel=\"noopener noreferrer\">consenso chinês de monitorização</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/40047414/\" target=\"_blank\" rel=\"noopener noreferrer\">coorte prospectiva multicêntrica de 2025</a>",
+    "std": "1,25 mg/kg a cada 12 h, em 60 min",
+    "info": "<a href=\"https://pubmed.ncbi.nlm.nih.gov/23697744/\" target=\"_blank\" rel=\"noopener noreferrer\">Sandri, resultados</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC8908148/\" target=\"_blank\" rel=\"noopener noreferrer\">revisão populacional, tabela 2</a> · <a href=\"https://academic.oup.com/cid/article/71/9/e523/5735218\" target=\"_blank\" rel=\"noopener noreferrer\">CLSI/EUCAST, seção de PK/PD</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC10260281/\" target=\"_blank\" rel=\"noopener noreferrer\">recomendação 1 do consenso chinês</a> · <a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC7437259/\" target=\"_blank\" rel=\"noopener noreferrer\">Consenso internacional, 2019</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/40047414/\" target=\"_blank\" rel=\"noopener noreferrer\">Coorte multicêntrica de 2025</a>",
     "warn": "Sandri et al. observaram recuperação urinária mediana de 4,04% e associação desprezível entre depuração e função renal. A depuração simulada independe da TFG."
   }
 }

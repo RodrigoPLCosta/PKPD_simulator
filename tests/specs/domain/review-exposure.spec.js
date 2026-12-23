@@ -118,3 +118,56 @@ describe('Avibactam exposure at the fixed inhibitor threshold', () => {
     expect(av.raw.pctMIC).toBeCloseTo((down - up) * 100 / 8, 8);
   });
 });
+
+describe('Strict thresholds and continuous infusion', () => {
+  it.each([[1178, 0], [1179, 0], [1180, 100]])(
+    'compares avibactam at %i mg against 1 mg/L without rounding the concentration',
+    (dose, expected) => {
+      // Free input at 1179 mg = 1179 × 1/5 × 0.93 / 8 = 27.41175 mg/h.
+      // Clearance = 13.1 × 84/70 × (0.15 + 0.85 × 225/120) = 27.41175 L/h.
+      const r = simulate(dose, 8, 480, D.ceftazAvi, 225, 4, 84);
+      expect(r.ssStart).toBe(40);
+      expect(r.raw.pctMIC).toBe(100);
+      expect(r.avibactam.raw.css * 0.93).toBeCloseTo(dose / 1179, 12);
+      expect(r.avibactam.raw.pctMIC).toBe(expected);
+      expect(r.avibactam.raw.maintenancePeak).toBeNull();
+      expect(r.avibactam.raw.aucSS24).toBeCloseTo(r.avibactam.raw.css * 24, 10);
+    }
+  );
+
+  it('retains strict equality for other weights, renal inputs and intervals', () => {
+    // At 93 kg and 216 mL/min, CL = 13.1 × 93/70 × 1.68 = 29.2392 L/h.
+    // Each of these bags supplies exactly 29.2392 mg/h free avibactam.
+    for (const hours of [5, 10, 20]) {
+      const r = simulate(786 * hours / 5, hours, hours * 60, D.ceftazAvi, 216, 4, 93);
+      expect(r.avibactam.raw.pctMIC).toBe(0);
+      expect(r.avibactam.fpts.at(-1).y).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('preserves approach from above after loading at an asymptotic threshold', () => {
+    const r = simulate(1179, 8, 480, D.ceftazAvi, 225, 4, 84, 2500, 1);
+    expect(r.avibactam.fpts.find(p => p.x === 8).y).toBeGreaterThan(1);
+    expect(r.avibactam.raw.pctMIC).toBe(100);
+  });
+
+  it('distinguishes a falling continuous profile from a maintenance peak', () => {
+    const r = simulate(500, 24, 1440, D.amikacin, 120, 1, 70, 2000, 1);
+    expect(r.cmaxTime).toBe(24);
+    expect(r.raw.cmax).toBeCloseTo(17.1528096441, 8);
+    expect(r.raw.cmin).toBeCloseTo(4.3103052118, 8);
+    expect(r.raw.maintenancePeak).toBeNull();
+    expect(r.raw.css).toBeCloseTo(500 / (24 * 17.5 * Math.LN2 / 2.5), 9);
+    expect(r.raw.css).toBeLessThan(r.raw.cmin);
+  });
+
+  it.each([[2, 4, 300], [1, 12, 540]])(
+    'detects overlap across loading and maintenance phases (%i doses every %i h, %i min)',
+    (count, interval, minutes) => {
+      const r = simulate(500, 8, 60, D.vancomycin, 120, 1, 70, 1000, count, interval, 'vancomycin', minutes);
+      expect(r.overlap).toBe(true);
+      expect(r.continuous).toBe(false);
+      expect(r.raw).toMatchObject({ css: null, sample: null, day4Trough: null });
+    }
+  );
+});

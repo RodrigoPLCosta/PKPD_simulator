@@ -1,126 +1,142 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { D } from '../../../src/drugs/index.js';
-import { targetOptions, primaryMetric, getAlerts, UNCERTAINTY_DRUGS } from '../../../src/engine/pkpdTargets.js';
+import {
+  avibactamPercent, displayTrough, formatMetricValue, getAlerts, primaryMetric, UNCERTAINTY_DRUGS
+} from '../../../src/engine/pkpdTargets.js';
 
-const metric = (key, result, context) => primaryMetric(key, D[key], result, context);
-const alerts = (key, result, context, gfr = 120) => getAlerts(key, D[key], result, gfr, {}, context).ms.join(' ');
+const metric = (key, result) => primaryMetric(key, D[key], result);
+const alerts = (key, result, state) => getAlerts(key, D[key], result, 120, {}, state).ms.join(' ');
 
-it('distinguishes the three time targets, testing unrounded values and strict comparisons', () => {
-  const r = { pctMIC: 100, pct4MIC: 55, raw: { pctMIC: 99.999, pct4MIC: 55 } };
-  expect(metric('meropenem', r).status.level).toBe('ok');
-  expect(metric('meropenem', r, 'consensus').status.level).toBe('danger');
-  expect(metric('meropenem', { pctMIC: 100 }, 'consensus').status.level).toBe('ok');
-  expect(metric('meropenem', r, 'fourfold')).toMatchObject({ value: 55, multiplier: 4, status: { level: 'danger' } });
-  expect(metric('cefepime', { pctMIC: 60, raw: { pctMIC: 60.01 } }).status.level).toBe('ok');
+// Isolate the comparisons from the PK calculation. For each boundary the UI
+// number rounds to the cut while the raw value can be on either side.
+describe('one educational reference per drug', () => {
+  it.each([
+    ['meropenem', 40], ['imipenem', 40], ['ertapenem', 40],
+    ['cefepime', 60], ['ceftazidime', 60], ['ceftriaxone', 60],
+    ['oxacillin', 50], ['piptazo', 50], ['ampicSulb', 50]
+  ])('%s includes the lower time boundary of %s%%', (key, cut) => {
+    const assess = pctMIC => metric(key, { pctMIC: cut, raw: { pctMIC } });
+    expect(assess(cut - 0.001).status.text).toContain('Abaixo');
+    expect(assess(cut - 0.001).value).toBe(cut - 0.001);
+    for (const n of [cut, cut + 0.001]) {
+      const m = assess(n);
+      if (D[key].activeFraction) {
+        expect(m.status.level).toBe('info');
+        expect(m.status.text).toContain('Atingido · só ' + D[key].activeName);
+      } else {
+        expect(m.status.level).toBe('ok');
+      }
+    }
+  });
+
+  it.each([
+    ['amikacin', 'sampleMic', 8], ['gentamicin', 'sampleMic', 8],
+    ['ciprofloxacin', 'aucMic', 125], ['fluconazole', 'freeAucMic', 100],
+    ['vancomycin', 'auc24', 400, 600], ['linezolid', 'aucMic', 80, 120],
+    ['polymyxinB', 'aucSS24', 50, 100], ['teicoplanin', 'day4Trough', 15, 30]
+  ])('%s checks %s before rounding and includes exact limits', (key, field, lo, hi) => {
+    const assess = (x, shown) => metric(key, {
+      sampleTime: 25, aucStart: 0, day4Time: 72, mic: 1,
+      [field]: shown, raw: { [field]: x }
+    });
+    expect(assess(lo, lo)).toMatchObject({ field, value: lo, status: { level: 'ok' } });
+    expect(assess(lo - 1e-6, lo)).toMatchObject({ value: '< ' + lo, status: { level: 'danger' } });
+    expect(assess(lo + 1e-6, lo)).toMatchObject({ value: '> ' + lo, status: { level: 'ok' } });
+    if (hi == null) {
+      expect(assess(lo * 2, lo * 2).status.level).toBe('ok');
+    } else {
+      expect(assess(hi - 1e-6, hi)).toMatchObject({ value: '< ' + hi, status: { level: 'ok' } });
+      expect(assess(hi, hi).status.level).toBe('ok');
+      expect(assess(hi + 1e-6, hi)).toMatchObject({ value: '> ' + hi, status: { text: 'Acima da faixa' } });
+    }
+  });
+
+  it.each([
+    ['daptomycin', 'aucMic', 666], ['metronidazole', 'aucMic', 10], ['amphoB_lipo', 'cmaxTotalMic', 10]
+  ])('keeps %s descriptive even at proposed cutoffs', (key, field, x) => {
+    const m = metric(key, { [field]: x, aucStart: 0 });
+    expect(m).toMatchObject({ field, value: x, classifiable: false, status: { level: 'info' } });
+    expect(formatMetricValue(m)).toBe(key === 'amphoB_lipo' ? '10' : x + ' h');
+  });
+
+  it.each([29.999999, 30, 33.7, 35, 35.000001, 80])('levofloxacin has no upper limit or verdict at %s h', x => {
+    const m = metric('levofloxacin', { freeAucMic: x, aucMic: 100, aucStart: 0 });
+    expect(m).toMatchObject({ free: true, value: x, unit: 'h', classifiable: false,
+      range: null, status: { level: 'info', text: 'Limiar aproximado de 30–35 h' } });
+  });
+
+  it('does not invent numerical uncertainty bounds', () => {
+    for (const item of Object.values(UNCERTAINTY_DRUGS)) expect(Object.keys(item)).toEqual(['reason']);
+  });
 });
 
-it.each(['piptazo', 'ampicSulb', 'ceftazAvi'])('%s never claims success without the second component', key => {
-  for (const option of targetOptions(key, D[key])) {
-    const m = metric(key, { pctMIC: 100, pct4MIC: 100 }, option.id);
-    expect(m.status.level).toBe('info');
-    expect(m.status.text).toContain(D[key].activeName);
-  }
-  expect(alerts(key, {})).toContain('parcial');
+describe('conventional joint target', () => {
+  const data = (a, b) => ({
+    pctMIC: 50, raw: { pctMIC: a },
+    avibactam: { pctMIC: 50, raw: { pctMIC: b } }
+  });
+
+  it.each([
+    [50, 50, 'ok'], [50.001, 50.001, 'ok'],
+    [49.999, 50, 'danger', 'ceftazidima'], [50, 49.999, 'danger', 'avibactam'],
+    [49.999, 49.999, 'danger', 'ambos']
+  ])('checks ceftazidime %s and avibactam %s separately', (a, b, level, missing) => {
+    const r = data(a, b);
+    const m = metric('ceftazAvi', r);
+    expect(m).toMatchObject({ value: a, joint: true, classifiable: true, status: { level } });
+    if (missing) expect(m.status.text).toContain(missing);
+    expect(avibactamPercent(r)).toBe(b);
+  });
+
+  it.each([data(50, null), data(null, 50), data(50, NaN), { pctMIC: 80 }])(
+    'never infers joint success from a single component', r => {
+      const m = metric('ceftazAvi', r);
+      expect(m).toMatchObject({ classifiable: false, status: { level: 'info' } });
+      expect(m.status.text).toContain('indisponível');
+    }
+  );
 });
 
-it.each([
-  ['piptazo', 'bacteremia', 60.68], ['ampicSulb', 'tissue', 70], ['ampicSulb', 'experimental', 50]
-])('%s strict %s threshold', (key, id, limit) => {
-  expect(metric(key, { pctMIC: limit }, id).status.text).toContain('Abaixo');
-  expect(metric(key, { pctMIC: limit + 0.01 }, id).status.text).toContain('Atingido');
-});
+describe('timing and context', () => {
+  it.each(['amikacin', 'gentamicin'])('%s never uses a global peak or an end-of-infusion substitute', key => {
+    const r = { maintenancePeakMic: 10, cmaxTotalMic: 14, sampleMic: 7.3, sampleTime: 25 };
+    expect(metric(key, r)).toMatchObject({ value: 7.3, status: { level: 'danger' } });
+    expect(metric(key, { ...r, sampleTime: null }).classifiable).toBe(false);
+    expect(metric(key, { ...r, sampleMic: null }).value).toBe('—');
+    expect(metric(key, { ...r, continuous: true }).classifiable).toBe(false);
+  });
 
-it('vancomycin uses observed absolute exposure with a separate descriptive ratio', () => {
-  const r = { auc24: 600, raw: { auc24: 600.01 }, aucMic: 300 };
-  expect(metric('vancomycin', r)).toMatchObject({ absolute: true, value: 600.01, status: { level: 'danger' } });
-  expect(metric('vancomycin', r, 'ratio')).toMatchObject({ value: 300, status: { level: 'info' } });
-  expect(alerts('vancomycin', r, 'ratio')).toContain('acima');
-});
+  it('uses day 4 rather than the last trough and avoids grading the high loading regimen', () => {
+    const r = { day4Time: 72, day4Trough: 30, cmin: 16, raw: { day4Trough: 30.001, cmin: 16 } };
+    expect(metric('teicoplanin', r)).toMatchObject({ value: 30.001, range: { lo: 15, hi: 30 }, status: { level: 'danger' } });
+    expect(displayTrough('teicoplanin', D.teicoplanin, r)).toBe(30.001);
+    expect(alerts('teicoplanin', r)).toContain('30.001');
+    const high = { ...r, loadingCount: 5, loadingMgKg: 12, loadingInterval: 12 };
+    expect(metric('teicoplanin', high)).toMatchObject({ value: 30.001, range: null, classifiable: false });
+    expect(alerts('teicoplanin', high)).toBe('');
+    expect(metric('teicoplanin', { ...high, loadingMgKg: 10 }).classifiable).toBe(true);
+    expect(metric('teicoplanin', { ...high, loadingCount: 4 }).classifiable).toBe(true);
+    expect(metric('teicoplanin', { ...r, day4Time: null }).range).toBeNull();
+    expect(metric('teicoplanin', { ...r, continuous: true }).classifiable).toBe(false);
+  });
 
-it('teicoplanin changes the plot, classification and alert for complicated MRSA', () => {
-  const r = { cmin: 16 };
-  expect(metric('teicoplanin', r)).toMatchObject({ range: { lo: 15, hi: 30 }, status: { level: 'ok' } });
-  expect(metric('teicoplanin', r, 'severe')).toMatchObject({ range: { lo: 20, hi: 40 }, status: { level: 'danger' } });
-  expect(alerts('teicoplanin', r)).toBe('');
-  expect(alerts('teicoplanin', r, 'severe')).toContain('20–40');
-});
+  it('requires a complete compatible window and a reference MIC of 1 for vancomycin', () => {
+    const r = { raw: { auc24: 600.01, aucMic: 300 }, auc24: 600, aucStart: 24, mic: 1 };
+    expect(metric('vancomycin', r)).toMatchObject({ absolute: true, value: 600.01, status: { level: 'danger' } });
+    expect(alerts('vancomycin', r)).toContain('600.01');
+    for (const patch of [{ mic: 2 }, { mic: 0.5 }, { aucStart: null }, { overlap: true }, { intH: 48 }]) {
+      const other = { ...r, ...patch };
+      expect(metric('vancomycin', other)).toMatchObject({ classifiable: false, status: { level: 'info' } });
+      expect(alerts('vancomycin', other)).toBe('');
+    }
+    expect(metric('vancomycin', { ...r, raw: { auc24: null } }).value).toBe('—');
+    expect(metric('vancomycin', { ...r, intH: 48, continuous: true }).classifiable).toBe(true);
+  });
 
-it.each([['amikacin', 200, 300, 5, 2.5], ['gentamicin', 80, 120, 1, 0.5]])(
-  '%s uses total maintenance peak, contextual accumulation limits and IDSA absolute AUC',
-  (key, lo, hi, trough, icu) => {
-    const r = { maintenancePeakMic: 8, cmaxMic: 7, cmaxTotalMic: 14, auc24: lo, aucMic: 0 };
-    expect(metric(key, r)).toMatchObject({ value: 8, card: 'cmaxmic', status: { level: 'ok' } });
-    expect(metric(key, { ...r, maintenancePeakMic: null }).status.level).toBe('info');
-    expect(metric(key, r, 'idsa')).toMatchObject({ value: lo, absolute: true, card: 'auc', status: { level: 'ok' } });
-    expect(metric(key, { auc24: hi + 1 }, 'idsa').status.level).toBe('danger');
-    expect(alerts(key, { cmin: trough }, 'idsa')).toContain('Vale');
-    expect(alerts(key, { cmin: trough - 0.01 }, 'idsa')).toBe('');
-    expect(alerts(key, { cmin: icu }, 'icu')).toContain('Vale');
-  }
-);
-
-it('gentamicin empirical AUC requires ≥24 h intervals', () => {
-  expect(metric('gentamicin', { auc24: 90, intH: 12 }, 'empirical').status.level).toBe('info');
-  expect(metric('gentamicin', { auc24: 90, intH: 24 }, 'empirical').status.level).toBe('ok');
-});
-
-it('linezolid compares relative exposure with both boundaries independently from the trough', () => {
-  for (const aucMic of [80,120]) expect(metric('linezolid', { aucMic }).status.level).toBe('ok');
-  expect(metric('linezolid', { aucMic: 79 }).status.level).toBe('danger');
-  expect(metric('linezolid', { aucMic: 121 }).status.level).toBe('warn');
-  expect(alerts('linezolid', { aucMic: 150, cmin: 8 })).toBe('');
-  expect(alerts('linezolid', { cmin: 8.1 })).toContain('2–8');
-  expect(metric('linezolid', { cmin: 1.9 }, 'trough').status.level).toBe('danger');
-});
-
-it('levofloxacin distinguishes unbound pneumococcal exposure from total pneumonia exposure', () => {
-  const r = { freeAucMic: 33.7, aucMic: 87 };
-  expect(metric('levofloxacin', r)).toMatchObject({ free: true, value: 33.7, status: { level: 'danger' } });
-  expect(metric('levofloxacin', { freeAucMic: 33.71 }).status.level).toBe('ok');
-  expect(metric('levofloxacin', r, 'pneumonia')).toMatchObject({ value: 87, status: { level: 'ok' } });
-});
-
-it('ciprofloxacin separates historical total AUC from the additional peak index', () => {
-  const r = { aucMic: 125, cmaxTotalMic: 10 };
-  expect(metric('ciprofloxacin', r).status.level).toBe('ok');
-  expect(metric('ciprofloxacin', r, 'peak').status.level).toBe('danger');
-});
-
-it('fluconazole does not grade the experimental total threshold as clinical efficacy', () => {
-  const r = { aucMic: 112, freeAucMic: 100, raw: { freeAucMic: 99.9 } };
-  expect(metric('fluconazole', r)).toMatchObject({ free: true, status: { level: 'danger' } });
-  expect(metric('fluconazole', r, 'experimental').status.level).toBe('info');
-});
-
-it('polymyxin B grades equilibrium exposure independently of filtration', () => {
-  expect(alerts('polymyxinB', { aucSS24: 80 }, '', 10)).toBe('');
-  expect(alerts('polymyxinB', { aucSS24: 101 })).not.toMatch(/nefrotox/);
-});
-
-it('metronidazole keeps both indices descriptive', () => {
-  const r = { cmaxTotalMic: 20, aucMic: 300 };
-  for (const id of ['peak', 'exposure']) expect(metric('metronidazole', r, id).status.level).toBe('info');
-});
-
-it('avoids invented uncertainty intervals and diagnoses from simulated voriconazole troughs', () => {
-  for (const item of Object.values(UNCERTAINTY_DRUGS)) expect(Object.keys(item)).toEqual(['reason']);
-  for (const cmin of [1, 7]) expect(alerts('voriconazole', { cmin })).not.toMatch(/toxicidade|falha|mortalidade/);
-});
-
-it.each([[50,50,'ok'], [100,49.9,'danger'], [49.9,100,'danger'], [49,48,'danger']])(
-  'requires both ceftazidime %s and avibactam %s to reach their own threshold',
-  (pctMIC, inhibitor, level) => {
-    const result = { raw: { pctMIC }, avibactam: { raw: { pctMIC: inhibitor }, pctMIC: Math.round(inhibitor) } };
-    expect(metric('ceftazAvi', result).status.level).toBe(level);
-    expect(alerts('ceftazAvi', result)).toContain(inhibitor + '%');
-    expect(metric('ceftazAvi', result, 'experimental').status.level).toBe('info');
-  }
-);
-
-it('preserves meaningful precision in target labels and warnings', () => {
-  expect(metric('meropenem', { pctMIC: 100, raw: { pctMIC: 99.8 } }, 'consensus').value).toBe(99.8);
-  expect(metric('voriconazole', { cmin: 5.5, raw: { cmin: 5.51 } }).value).toBe(5.51);
-  expect(alerts('vancomycin', { auc24: 600, raw: { auc24: 600.4 } })).toContain('600.4');
-  expect(alerts('linezolid', { cmin: 8, raw: { cmin: 8.01 } })).toContain('8.01');
-  expect(alerts('polymyxinB', { aucSS24: 100, raw: { aucSS24: 100.001 } })).toContain('100.001');
+  it('keeps equilibrium exposure independent of the finite window, MIC and attack', () => {
+    const r = { aucStart: null, aucSS24: 100, raw: { aucSS24: 100.001, aucMic: 20 }, mic: 8, continuous: true };
+    expect(metric('polymyxinB', r)).toMatchObject({ value: 100.001, absolute: true, status: { level: 'danger' } });
+    expect(alerts('polymyxinB', r)).toContain('100.001');
+    expect(alerts('polymyxinB', r)).not.toMatch(/nefrotox/);
+  });
 });

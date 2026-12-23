@@ -1,90 +1,86 @@
-// Content is paired with the individual sources linked in each drug record.
+// Content is paired with the sources linked in each drug record.
 const EDU = {
   _tmic: {
     title: 'fT>MIC',
-    why: '<p>fT&gt;MIC é a porcentagem do último intervalo completo de manutenção com concentração livre acima da MIC. A referência de 100% para individualização em pacientes agudamente enfermos é condicional, com certeza muito baixa.</p>',
-    ref: '<a href="https://doi.org/10.1002/phar.2842">Consenso de infusão prolongada, 2023</a> · <a href="https://doi.org/10.1002/phar.70181">Consenso de individualização, 2026</a>'
+    why: '<p>O índice mede a porcentagem do último intervalo completo de manutenção em que a concentração livre supera a MIC. O tempo em igualdade não conta. Os alvos experimentais de classe simplificam a relação entre exposição e resposta.</p>'
   },
   _auc: {
     title: 'Exposição em 24 horas',
-    why: '<p>A área sob a curva integra a exposição no tempo. A razão com a MIC também depende do microrganismo. A AUC livre considera apenas a fração não ligada. A média diária no equilíbrio pode diferir das últimas 24 horas simuladas.</p>'
+    why: '<p>A AUC₂₄ soma a exposição nas 24 h a partir da última dose de manutenção com esse período completo. Inclui o resíduo de doses anteriores e as doses seguintes. A razão AUC₂₄/MIC é expressa em horas. O prefixo f indica exposição livre.</p>'
   },
   _trough: {
     title: 'Vale',
-    why: '<p>O vale é a concentração estimada antes da próxima dose. A comparação com valores medidos é ilustrativa e não confirma o equilíbrio.</p>'
+    why: '<p>O vale é a concentração antes de uma nova dose, após uma pausa. Uma infusão sem interrupção não tem esse vale.</p>'
   },
   _cmax: {
     title: 'Pico total',
-    why: '<p>Cmax/MIC depende do momento da coleta. O pico total pode ocorrer no ataque e diferir do pico de manutenção.</p>'
+    why: '<p>O máximo da curva pode ocorrer durante o ataque. A concentração na hora da coleta depende também da duração da infusão e do tempo desde o seu término.</p>'
   },
   meropenem: {
-    extra: '<p class="edu-tip">O limiar experimental é 40%. Manter a concentração livre acima de quatro vezes a MIC durante todo o intervalo é o critério mais exigente.</p>'
+    extra: '<p class="edu-tip">O alvo de 40% representa a classe dos carbapenêmicos. A concentração no plasma não determina a exposição no líquor. A curva não verifica a estabilidade da solução durante infusões prolongadas ou sem pausa.</p>'
   },
   imipenem: {
-    extra: '<p class="edu-tip">O volume usado aproxima os volumes de equilíbrio de 0,23 L/kg e por área de 0,28 L/kg observados em voluntários com cilastatina.</p>'
+    extra: '<p class="edu-tip">O volume usado fica entre os volumes de equilíbrio de 0,23 L/kg e por área de 0,28 L/kg observados em voluntários com cilastatina.</p>'
   },
   ertapenem: {
-    extra: '<p class="edu-tip">A interpolação linear vai de 95% de ligação a 100 mg/L até 85% a 300 mg/L. Fora desse intervalo, mantém os extremos. É uma aproximação didática da saturação.</p>'
+    extra: '<p class="edu-tip">A interpolação linear vai de 95% de ligação a 100 mg/L até 85% a 300 mg/L. Fora desse intervalo, mantém os extremos. A curva não individualiza a ligação pela albumina.</p>'
   },
   cefepime: {
-    extra: '<p class="edu-tip">Na faixa experimental de 60–70%, o estudo de infecções não urinárias por P. aeruginosa distinguiu resultados acima de 60% daqueles iguais ou inferiores a 60%.</p>'
+    extra: '<p class="edu-tip">A referência de classe inclui exatamente 60% do intervalo. Alcançá-la não exclui acúmulo ou risco de neurotoxicidade.</p>'
   },
   ceftazidime: {
-    extra: '<p class="edu-tip">A ligação proteica de cerca de 10% deixa aproximadamente 90% da concentração total disponível como fração livre.</p>'
+    extra: '<p class="edu-tip">A ligação proteica de 10% deixa cerca de 90% da concentração total como fração livre. A ceftazidima isolada usa o alvo das cefalosporinas.</p>'
   },
   ceftazAvi: {
-    extra: '<p class="edu-tip">Uma apresentação de 2,5 g contém 2 g de ceftazidima e 0,5 g de avibactam. O critério conjunto exige que ambos atinjam suas metas. Para o avibactam, o Vss de 22,2 L e a depuração de 13,1 L/h implicam meia-vida efetiva de 1,17 h, distinta da terminal de 2,71 h. Em 70 kg, Vss de 17 L e depuração de 6,86 L/h implicam meia-vida efetiva de 1,72 h, diferente da terminal de 2,76 h.</p>'
+    extra: '<p class="edu-tip">Em 2,5 g há 2 g de ceftazidima e 0,5 g de avibactam. O ensaio da MIC da associação fixa o avibactam em 4 mg/L. Na curva, o limiar do inibidor é 1 mg/L livre. Cada componente precisa superar seu limiar por pelo menos metade do mesmo intervalo. Os períodos podem ser diferentes. Uma curva individual não estima a probabilidade de atingir o alvo na população.</p><p>Em 70 kg, a ceftazidima tem volume de 17 L e depuração de 6,86 L/h. Para o avibactam, são 22,2 L e 13,1 L/h. As meias-vidas efetivas de 1,72 e 1,17 h diferem das terminais publicadas de 2,76 e 2,71 h, respectivamente.</p>'
   },
   ceftriaxone: {
     extra: '<p class="edu-tip">O modelo interpola a ligação de 95% a 25 mg/L até 85% a 300 mg/L e mantém os extremos fora da faixa. A fração livre varia com a concentração.</p>'
   },
   piptazo: {
-    extra: '<p class="edu-tip">O limiar crítico do tazobactam depende da enzima. No BLING III (JAMA, 2024), a mortalidade em 90 dias foi 24,9% com infusão contínua e 26,8% com intermitente de piperacilina/tazobactam ou meropenem. A diferença não foi estatisticamente significativa (p = 0,08).</p>'
+    extra: '<p class="edu-tip">O limiar do tazobactam depende da enzima. No BLING III (JAMA, 2024), a mortalidade em 90 dias foi 24,9% com infusão contínua e 26,8% com intermitente de piperacilina/tazobactam ou meropenem. A diferença não foi estatisticamente significativa (p = 0,08).</p>'
   },
   ampicSulb: {
-    extra: '<p class="edu-tip">A bula da associação descreve ligação de 28% para ampicilina e 38% para sulbactam. No estudo de microdiálise, os cortes para ampicilina foram >50% e >70%. Em A. baumannii resistente a carbapenêmicos, a atividade do sulbactam é decisiva.</p>'
+    extra: '<p class="edu-tip">A bula da associação descreve ligação de 28% para ampicilina e 38% para sulbactam. O índice plasmático da ampicilina não avalia a atividade do sulbactam contra A. baumannii.</p>'
   },
   oxacillin: {
-    extra: '<p class="edu-tip">O estudo populacional em infecções estafilocócicas comparou 50% e 100% do intervalo. A distribuição e a ligação variaram entre pacientes.</p>'
+    extra: '<p class="edu-tip">A ligação de 93% deixa 7% de fração livre. Com a mediana de 86% de ligação observada no estudo populacional, a fração livre dobraria.</p>'
   },
   vancomycin: {
-    extra: '<p class="edu-tip">O consenso de 2020 considera as primeiras 24–48 h e MIC de 1 mg/L por microdiluição em caldo. Alterar a MIC muda a razão exploratória, sem mudar a AUC absoluta. Exposição acima da faixa não diagnostica toxicidade.</p>'
+    extra: '<p class="edu-tip">O índice AUC₂₄/MIC fundamenta a referência para MRSA grave. A faixa de 400–600 mg·h/L se aplica à área total, com MIC de 1 mg/L por microdiluição em caldo. Uma área maior não diagnostica toxicidade.</p><p>A bula de Vancocina CP indica 1 g em 2 h, até 10 mg/min e duração mínima de 60 min. O atalho simula 2 g em 4 h por extrapolação da velocidade de 1 g em 2 h. O modelo não avalia diluição nem compatibilidade.</p>'
   },
   teicoplanin: {
-    extra: '<p class="edu-tip">O consenso japonês indica evidência limitada para a faixa mais alta. O último vale simulado pode diferir do vale inicial do quarto dia. Sete dias não asseguram equilíbrio. AUC₂₄/MIC ≥900 foi uma associação observacional.</p>'
+    extra: '<p class="edu-tip">O índice é AUC₂₄/MIC. A comparação usa o vale total antes da primeira dose do quarto dia em MRSA não complicado. O último vale da curva pode ser diferente. O atalho com cinco ataques de 12 mg/kg ilustra acúmulo e não corresponde ao esquema estudado para a faixa de 15–30 mg/L.</p>'
   },
   amikacin: {
-    extra: '<p class="edu-tip">Na ITU complicada com isolado suscetível e múltiplas doses monitoradas, a IDSA 2026 descreve AUC₀–₂₄ de 200–300 mg·h/L ou pico ≥40 e vale <5 mg/L. Outras referências descrevem vales <2,5 mg/L em críticos e <4 mg/L na revisão australiana. Com MIC 8 mg/L, a razão clássica de 8–10 corresponderia a 64–80 mg/L.</p>'
+    extra: '<p class="edu-tip">Em adultos críticos, a coleta ocorre 30 min após o fim da infusão de manutenção. O alvo ≥8 usa o início da referência clássica de 8–10. Com MIC de 8 mg/L, essa referência equivale a 64–80 mg/L na coleta. O número 10 não é um teto.</p>'
   },
   gentamicin: {
-    extra: '<p class="edu-tip">Na ITU complicada com isolado suscetível e múltiplas doses monitoradas, a IDSA 2026 descreve AUC₀–₂₄ de 80–120 mg·h/L ou pico ≥10 e vale <1 mg/L. Em críticos, o posicionamento de 2020 cita vale <0,5 mg/L. A revisão australiana cita AUC de 80–100 mg·h/L em terapia empírica de Gram-negativos com intervalos ≥24 h. Esses exemplos não abrangem sinergia.</p>'
+    extra: '<p class="edu-tip">Em adultos críticos, a coleta ocorre 30 min após o fim da infusão de manutenção. O alvo ≥8 usa o início da referência clássica de 8–10. Essa comparação não avalia esquemas de sinergia.</p>'
   },
   levofloxacin: {
-    extra: '<p class="edu-tip">O estudo respiratório usou exposição livre. Com ligação de 30%, fAUC₂₄/MIC de 33,7 equivale a razão total de cerca de 48,1. O estudo de pneumonia nosocomial avaliou erradicação microbiológica, com segundo agente para alguns patógenos.</p>'
+    extra: '<p class="edu-tip">Para pneumococo em infecção respiratória, 30–35 h representa a incerteza sobre o limiar da razão livre. O valor de 35 h não é um teto. A simulação mostra a medida sem classificar o resultado.</p>'
   },
   ciprofloxacin: {
-    extra: '<p class="edu-tip">Forrest et al. avaliaram exposição sérica em pacientes graves. Cmax total/MIC >10 foi estudado separadamente. fAUC/ECOFF muda tanto a fração quanto o denominador.</p>'
+    extra: '<p class="edu-tip">Forrest e colaboradores relacionaram a exposição sérica total à resposta em pacientes graves. O limiar histórico de 125 h para Gram-negativos não garante cobertura de um isolado específico.</p>'
   },
   daptomycin: {
-    extra: '<p class="edu-tip">A AUC₂₄/MIC tem suporte experimental. O valor >666 foi usado em modelagem de S. aureus e não define um corte para todas as espécies. O pico é descritivo.</p>'
+    extra: '<p class="edu-tip">A relação AUC₂₄/MIC com a atividade contra S. aureus tem suporte experimental. Falta um corte clínico universal. O exemplo de 10 mg/kg difere da dose de 6 mg/kg da bula para bacteremia por S. aureus em adultos.</p>'
   },
   linezolid: {
-    extra: '<p class="edu-tip">Uma razão acima de 120 não diagnostica toxicidade. Importam a exposição absoluta e sua duração. O consenso de 2022 propõe vale de 2–8 mg/L e uma revisão sistemática cita 2–7 mg/L. O tempo acima da MIC de aproximadamente 85% refere-se a outro índice.</p>'
+    extra: '<p class="edu-tip">A associação entre AUC₂₄/MIC e resposta clínica vem de análise retrospectiva. Uma razão acima de 120 h não diagnostica toxicidade. Um alerta de vale avalia a concentração antes da próxima dose separadamente.</p>'
   },
   polymyxinB: {
-    extra: '<p class="edu-tip">A exposição média diária em equilíbrio independe da MIC. Em uma coorte de 2025, a associação entre exposição e desfecho variou com o sítio de infecção. A faixa proposta não garante eficácia nem diagnostica lesão renal.</p>'
+    extra: '<p class="edu-tip">O índice é fAUC₂₄/MIC. A faixa proposta compara a AUC total média por dia no equilíbrio da manutenção. Essa média independe da MIC e da dose de ataque. A associação com desfechos variou conforme o sítio de infecção.</p>'
   },
   metronidazole: {
-    extra: '<p class="edu-tip">Estudos de exposição simulada e distribuição tecidual não definem um corte plasmático universal. A exposição fecal em C. difficile não equivale à concentração plasmática IV.</p>'
+    extra: '<p class="edu-tip">Os estudos experimentais não definem um corte plasmático universal. A exposição fecal em C. difficile não equivale à concentração plasmática IV.</p>'
   },
   amphoB_lipo: {
-    extra: '<p class="edu-tip">A aproximação usa valores do primeiro dia a 5 mg/kg, Vss de 0,16 L/kg e depuração de 21 mL/h/kg. A meia-vida de 7–10 h na janela de 24 h difere da terminal de 100–153 h. O pico total inclui fármaco encapsulado.</p>'
+    extra: '<p class="edu-tip">A concentração máxima total inclui o fármaco encapsulado. O modelo usa parâmetros do primeiro dia a 5 mg/kg, com volume de 0,16 L/kg e depuração de 21 mL/h/kg. A meia-vida de 7–10 h na janela de 24 h difere da terminal de 100–153 h.</p>'
   },
   fluconazole: {
-    extra: '<p class="edu-tip">Valores pré-clínicos de 25–44 e estimativas clínicas de 55–100 dependem do estudo e do método de MIC. O alvo livre em adultos críticos com candidíase invasiva não equivale à mesma razão total.</p>'
-  },
-  voriconazole: {
-    extra: '<p class="edu-tip">Na aspergilose, a IDSA descreve limites inferiores >1–1,5 mg/L e superiores <5–6 mg/L. FUNGINOS 2025 discute resposta a partir de 1–2 mg/L e neurotoxicidade associada a 5–5,5 mg/L. O veículo IV SBECD tem eliminação própria.</p>'
+    extra: '<p class="edu-tip">O estudo em adultos críticos adotou fAUC₂₄/MIC ≥100 h para candidíase invasiva. Com Zoltec IV a 2 mg/mL, o limite de 10 mL/min equivale a 1.200 mg/h. A velocidade depende da apresentação.</p>'
   }
 };
 

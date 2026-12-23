@@ -60,7 +60,7 @@ button:is(.on, .active, [aria-pressed=true]), button:enabled:hover {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 button:is(.on, .active, [aria-pressed=true]) { font-weight: 700 }
-:focus-visible, .cv-select-wrap:has(:focus-visible) {
+:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

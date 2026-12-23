@@ -5,6 +5,8 @@
  * so they can be sorted to the top of the sidebar list across reloads.
  */
 
+import { D } from '../drugs/index.js';
+
 const KEY = 'pkpd:favorites:v1';
 
 /**
@@ -15,7 +17,7 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    return Array.isArray(parsed) ? [...new Set(parsed.filter(x => typeof x === 'string' && Object.hasOwn(D, x)))] : [];
   } catch {
     return [];
   }

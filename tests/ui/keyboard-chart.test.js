@@ -1,13 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { renderApp } from './helpers/renderApp.js';
 
-it('lets keyboard users inspect plotted samples within the selected time window', async () => {
+it('lets keyboard users inspect plotted samples through the entire measured interval', async () => {
   const { chart } = await renderApp();
   chart.tooltip = { setActiveElements: vi.fn() };
   chart.draw = vi.fn();
-  const view = document.getElementById('chart-view');
-  view.value = '24';
-  view.dispatchEvent(new Event('change'));
   const slider = document.getElementById('chart-time');
   expect(slider.type).toBe('range');
   expect(slider).toHaveAccessibleName(/concentrações/);
@@ -15,7 +12,7 @@ it('lets keyboard users inspect plotted samples within the selected time window'
   expect(slider.getAttribute('aria-valuetext')).toContain('0 h');
   slider.value = slider.max;
   slider.dispatchEvent(new Event('input'));
-  expect(slider.getAttribute('aria-valuetext')).toMatch(/^24 h, Total: .* mg\/L/);
+  expect(slider.getAttribute('aria-valuetext')).toMatch(/^48 h, Total: .* mg\/L/);
   expect(chart.tooltip.setActiveElements).toHaveBeenLastCalledWith(
     expect.arrayContaining([{ datasetIndex: 0, index: slider.valueAsNumber }]), expect.anything());
   slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
