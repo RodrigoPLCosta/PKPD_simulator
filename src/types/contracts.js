@@ -83,7 +83,10 @@
 /**
  * @typedef {Object} UIState
  * @property {string=} targetContext
- * @property {string=} scenario
+ * @property {number=} scenario Index of the highlighted shortcut only.
+ * @property {'fixed'|'catalog'|number} doseSource A number is the exact scenario rate in mg/kg.
+ * @property {'fixed'|number} ldSource Independent loading rate in mg/kg or fixed amount.
+ * @property {'fixed'|'continuous'} infusionMode
  * @property {string} sel
  * @property {number} dose
  * @property {number} int

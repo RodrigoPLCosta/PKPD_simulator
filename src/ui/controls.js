@@ -9,11 +9,11 @@ import { simulate } from '../engine/pkEngine.js';
 import { classifyGFR, renalRec } from '../engine/renalAdjust.js';
 import { updateChart } from './chart.js';
 import { updateClinicalCards, updateClinicalTabs } from './clinicalPanel.js';
-import { clampInfusionMinutes, getContinuousInfusionMinutes, getWeightBasedDose } from './controlLogic.js';
+import { bindParameterInputs, parameters } from './parameterInputs.js';
 import { getDefaultDrugState } from './drugState.js';
-import { MIC_STEPS, micFromSlider, sliderFromMic } from './micScale.js';
+import { MIC_STEPS, sliderFromMic } from './micScale.js';
 import { applyScenarioPatch } from './scenarioState.js';
-import { cloneUIState, uiStatesEqual } from './uiState.js';
+import { editParameter, uiStatesEqual } from './uiState.js';
 import { buildPkInfoViewModel, renderPkInfoHtml } from './viewModels.js';
 import {
   primaryMetric,
@@ -55,7 +55,8 @@ function injectDataIcons(root = document) {
   });
 }
 
-let sel = 'meropenem';
+let confirmed;
+let finishEditing;
 let cmpData = null;
 let activeClassFilter = 'all';
 let activeDrugSearch = '';
@@ -74,186 +75,59 @@ function formatMgKgBadge(dose, wt) {
   // Preserve exact quarter-unit regimens such as 1.25 mg/kg.
   return (Number.isInteger(rate * 4) ? rate : Math.round(rate * 10) / 10) + ' mg/kg';
 }
-function getInfusionMaxMinutes() {
-  return parseFloat(document.getElementById('inf-n').max) || 1440;
-}
-function setInfusionMinutes(minutes) {
-  const nextInf = clampInfusionMinutes(minutes, getInfusionMaxMinutes());
-  document.getElementById('inf-n').value = nextInf;
-  document.getElementById('inf').value = nextInf;
-  return nextInf;
-}
 function setLoadingDoseVisibility(isOpen) {
   ldToggle.setAttribute('aria-expanded', String(isOpen));
   ldContent.style.display = isOpen ? 'block' : 'none';
   ldToggle.classList.toggle('open', isOpen);
 }
-function getCurrentUIState() {
-  return {
-    sel,
-    targetContext: targetSelect.value,
-    scenario: scEl.querySelector('.active')?.textContent,
-    dose: parseFloat(document.getElementById('dose-n').value) || 0,
-    int: parseFloat(document.getElementById('int-n').value) || 0,
-    inf: parseFloat(document.getElementById('inf-n').value) || 0,
-    mic: micFromSlider(document.getElementById('mic').value),
-    gfr: parseFloat(document.getElementById('gfr-n').value) || 120,
-    wt: parseFloat(document.getElementById('wt-n').value) || 70,
-    ld: parseFloat(document.getElementById('ld-n').value) || 0,
-    ldc: parseInt(document.getElementById('ldc-n').value) || 0,
-    ldi: parseFloat(document.getElementById('ldi-n').value) || 12,
-    ldOpen: ldContent.style.display !== 'none'
-  };
+function setPressed(button, className, pressed) {
+  button.classList.toggle(className, pressed);
+  button.setAttribute('aria-pressed', String(pressed));
 }
-function applyUIState(state) {
-  if (state.targetContext) targetSelect.value = state.targetContext;
-  document.getElementById('dose').value = state.dose;
-  document.getElementById('dose-n').value = state.dose;
-  document.getElementById('int').value = state.int;
-  document.getElementById('int-n').value = state.int;
-  setInfusionMinutes(state.inf);
-  document.getElementById('mic').value = sliderFromMic(state.mic);
-  document.getElementById('mic-n').value = state.mic;
-  document.getElementById('gfr').value = state.gfr;
-  document.getElementById('gfr-n').value = state.gfr;
-  document.getElementById('wt').value = state.wt;
-  document.getElementById('wt-n').value = state.wt;
-  document.getElementById('ld').value = state.ld;
-  document.getElementById('ld-n').value = state.ld;
-  document.getElementById('ldc').value = state.ldc;
-  document.getElementById('ldc-n').value = state.ldc;
-  document.getElementById('ldi').value = state.ldi;
-  document.getElementById('ldi-n').value = state.ldi;
-  scEl.querySelectorAll('.sc-btn').forEach(b => b.classList.toggle('active', b.textContent === state.scenario));
-  setLoadingDoseVisibility(state.ldOpen);
-  syncDoseBtns();
-  syncIntBtns();
-  syncInfBtns();
-  syncMgKgBadge();
-}
-function syncMgKgBadge() {
-  const drug = D[sel];
-  const badge = document.getElementById('mgkg-badge');
-  if (!drug.mgkg) {
-    badge.textContent = '';
-    return;
+
+function renderState(state, editing) {
+  if (displayedSimulation?.state.sel !== state.sel) configureDrug(state.sel);
+  targetSelect.value = state.targetContext;
+  for (const id of parameters) {
+    const field = document.getElementById(id + '-n');
+    if (field !== editing) field.value = state[id];
+    document.getElementById(id).value = id === 'mic' ? sliderFromMic(state.mic) : state[id];
   }
-  const wt = parseFloat(document.getElementById('wt-n').value) || 70;
-  const dose = parseFloat(document.getElementById('dose-n').value) || 0;
-  badge.textContent = formatMgKgBadge(dose, wt);
-}
-
-// ─── Sync helpers ───
-function syncDoseBtns() {
-  const v = parseFloat(document.getElementById('dose-n').value);
-  document.getElementById('dose-btns').querySelectorAll('.dose-btn').forEach(function (b) {
-    b.classList.toggle('on', parseFloat(b.dataset.v) === v);
-  });
-}
-function syncIntBtns() {
-  const v = parseInt(document.getElementById('int-n').value);
-  document.getElementById('int-btns').querySelectorAll('.int-btn').forEach(function (b) {
-    b.classList.toggle('on', parseInt(b.dataset.v) === v);
-  });
-}
-function syncInfBtns() {
-  const v = parseFloat(document.getElementById('inf-n').value);
-  document.getElementById('inf-btns').querySelectorAll('.inf-btn').forEach(function (b) {
-    if (b.dataset.v === 'ci') {
-      const intV = parseFloat(document.getElementById('int-n').value) || 8;
-      b.classList.toggle('on', v === intV * 60);
-    } else {
-      b.classList.toggle('on', parseFloat(b.dataset.v) === v);
+  setLoadingDoseVisibility(state.ldOpen);
+  scEl.querySelectorAll('.sc-btn').forEach((b, index) => setPressed(b, 'active', index === state.scenario));
+  for (const id of ['dose', 'int', 'inf']) {
+    const selected = id === 'inf' && state.infusionMode === 'continuous' ? 'ci' : String(state[id]);
+    for (const button of document.getElementById(id + '-btns').children) {
+      setPressed(button, 'on', button.dataset.v === selected);
     }
-  });
+  }
+  document.getElementById('mgkg-badge').textContent = D[state.sel].mgkg ? formatMgKgBadge(state.dose, state.wt) : '';
+  if (displayedSimulation && uiStatesEqual(displayedSimulation.state, state)) refreshScales();
+  else update(state);
 }
 
-// ─── Button renderers ───
-function renderDoseButtons(drug, currentDose) {
-  const container = document.getElementById('dose-btns');
-  container.innerHTML = '';
-  (drug.doses || []).forEach(function (v) {
-    const b = document.createElement('button');
-    b.className = 'dose-btn' + (v === currentDose ? ' on' : '');
-    b.textContent = formatDose(v);
-    b.dataset.v = v;
-    b.addEventListener('click', function () {
-      if (!_restoringUndo) pushUndo();
-      document.getElementById('dose').value = v;
-      document.getElementById('dose-n').value = v;
-      container.querySelectorAll('.dose-btn').forEach(function (x) { x.classList.remove('on'); });
-      b.classList.add('on');
-      updateEdited();
+function renderButtons(id, choices) {
+  const container = document.getElementById(id + '-btns');
+  container.replaceChildren();
+  for (const { v, l } of choices) {
+    const button = document.createElement('button');
+    button.className = id + '-btn';
+    button.textContent = l;
+    button.dataset.v = v ?? 'ci';
+    button.addEventListener('click', () => {
+      finishEditing();
+      confirmParameter(id, v, v === null ? 'continuous' : 'fixed');
     });
-    container.appendChild(b);
-  });
+    container.appendChild(button);
+  }
 }
 
-function renderIntButtons(ints, current) {
-  const container = document.getElementById('int-btns');
-  container.innerHTML = '';
-  ints.forEach(function (v) {
-    const b = document.createElement('button');
-    b.className = 'int-btn' + (v === current ? ' on' : '');
-    b.textContent = v + 'h';
-    b.dataset.v = v;
-    b.addEventListener('click', function () {
-      if (!_restoringUndo) pushUndo();
-      const oldInt = parseFloat(document.getElementById('int-n').value) || 8;
-      const curInf = parseFloat(document.getElementById('inf-n').value) || 30;
-      document.getElementById('int').value = v;
-      document.getElementById('int-n').value = v;
-      container.querySelectorAll('.int-btn').forEach(function (x) { x.classList.remove('on'); });
-      b.classList.add('on');
-      const nextInf = getContinuousInfusionMinutes(curInf, oldInt, v, getInfusionMaxMinutes());
-      if (nextInf !== curInf) {
-        setInfusionMinutes(nextInf);
-        syncInfBtns();
-      }
-      updateEdited();
-    });
-    container.appendChild(b);
-  });
+function defaults(k) {
+  const state = getDefaultDrugState(k, D[k], confirmed?.wt ?? 70, { gfr: confirmed?.gfr ?? 120 });
+  return { ...state, targetContext: targetOptions(k, D[k])[0].id };
 }
 
-function renderInfPresets(drug, currentInf) {
-  const container = document.getElementById('inf-btns');
-  container.innerHTML = '';
-  (drug.infP || []).forEach(function (p) {
-    const isCI = p.v === null;
-    let val = isCI ? (parseFloat(document.getElementById('int-n').value) || 8) * 60 : p.v;
-    const b = document.createElement('button');
-    b.className = 'inf-btn' + (val === currentInf ? ' on' : '');
-    b.textContent = p.l;
-    b.dataset.v = isCI ? 'ci' : p.v;
-    b.addEventListener('click', function () {
-      if (!_restoringUndo) pushUndo();
-      if (isCI) {
-        const intV = parseFloat(document.getElementById('int-n').value) || 8;
-        val = intV * 60;
-      }
-      setInfusionMinutes(val);
-      container.querySelectorAll('.inf-btn').forEach(function (x) { x.classList.remove('on'); });
-      b.classList.add('on');
-      updateEdited();
-    });
-    container.appendChild(b);
-  });
-}
-
-// ─── mg/kg dose sync ───
-function updateMgKgDose() {
-  const drug = D[sel];
-  if (!drug.mgkg) return;
-  const wt = parseFloat(document.getElementById('wt-n').value) || 70;
-  const newDose = getWeightBasedDose(drug, wt);
-  document.getElementById('dose').value = newDose;
-  document.getElementById('dose-n').value = newDose;
-}
-
-// ─── Select drug ───
-function selectDrug(k) {
-  sel = k;
+function configureDrug(k) {
   const d = D[k];
   const options = targetOptions(k, d);
   targetSelect.replaceChildren(...options.map(({ id, label }) => new Option(label, id)));
@@ -261,8 +135,6 @@ function selectDrug(k) {
   document.getElementById('selected-drug-name').textContent = d.l;
   const catEl = document.getElementById('selected-drug-cat');
   if (catEl) catEl.textContent = d.cat;
-  const currentState = getCurrentUIState();
-  const nextState = getDefaultDrugState(k, d, currentState.wt, { gfr: currentState.gfr });
   // Keep exact weight-based presets representable over the full weight range.
   const presets = SCENARIOS.filter(s => s.d === k);
   const weight = document.getElementById('wt');
@@ -279,9 +151,9 @@ function selectDrug(k) {
     field.max = Math.max(d.dMax || 6000, ...loading);
     field.step = rates.length ? 0.25 : 1;
   }
-  renderDoseButtons(d, nextState.dose);
-  renderIntButtons(d.ints || [d.int], nextState.int);
-  renderInfPresets(d, nextState.inf);
+  renderButtons('dose', (d.doses || []).map(v => ({ v, l: formatDose(v) })));
+  renderButtons('int', (d.ints || [d.int]).map(v => ({ v, l: v + 'h' })));
+  renderButtons('inf', d.infP || []);
 
   // Filter scenarios
   let hasScenarios = false;
@@ -297,8 +169,6 @@ function selectDrug(k) {
   document.querySelectorAll('#dg .db').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.k === k));
   });
-  applyUIState(nextState);
-  update();
 }
 
 function updateDrugFilter() {
@@ -317,15 +187,6 @@ function updateDrugFilter() {
 // ─── Shared chart reference ───
 const chartRef = { chart: null };
 export function getChartRef() { return chartRef; }
-
-function updateEdited() {
-  scEl.querySelector('.active')?.classList.remove('active');
-  syncMgKgBadge();
-  syncDoseBtns();
-  syncIntBtns();
-  syncInfBtns();
-  update();
-}
 
 function modelNote(drug, state, result, metric) {
   const notes = [];
@@ -354,9 +215,9 @@ function modelNote(drug, state, result, metric) {
 
 // ─── Main update ───
 let displayedSimulation;
-function update() {
+function update(state = displayedSimulation.state) {
   refreshScales();
-  const state = getCurrentUIState();
+  const { sel } = state;
   const { dose, int: intv, inf: infn, mic: micv, gfr, wt, ld, ldc, ldi } = state;
   const drug = D[sel];
 
@@ -417,11 +278,6 @@ function update() {
   const pkInfoViewModel = buildPkInfoViewModel(drug, r, wt);
   document.getElementById('pk-info').innerHTML = renderPkInfoHtml(pkInfoViewModel);
 
-  document.querySelectorAll('.sc-btn, .dose-btn, .int-btn, .inf-btn').forEach(button => {
-    const pressed = String(button.matches('.active, .on'));
-    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
-  });
-
   // Clinical summary cards + tabbed deep-dive
   updateClinicalCards(sel, drug, r, gfr, context);
   updateClinicalTabs(sel, drug, metric);
@@ -434,32 +290,32 @@ function update() {
   updateChart(chartRef, sel, drug, r, micv, intv, cmpData, viewMaxH, context);
 }
 
-// ─── Undo system ───
-let undoStack = [];
+// Confirmed states are immutable. A gesture can render many previews but
+// contributes at most one previous state to history.
+const undoStack = [];
 const MAX_UNDO = 30;
-let _restoringUndo = false;
 const undoBtn = document.getElementById('btn-undo');
 
-function captureState() {
-  return cloneUIState(getCurrentUIState());
-}
-function pushUndo(st = captureState()) {
-  if (undoStack.length > 0 && uiStatesEqual(undoStack[undoStack.length - 1], st)) return;
-  undoStack.push(st);
-  if (undoStack.length > MAX_UNDO) undoStack.shift();
-  undoBtn.disabled = false;
-}
-function popUndo() {
-  if (undoStack.length === 0) return;
-  const st = undoStack.pop();
-  _restoringUndo = true;
-  if (st.sel !== sel) {
-    selectDrug(st.sel);
+function commit(next) {
+  if (!uiStatesEqual(confirmed, next)) {
+    undoStack.push(confirmed);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    confirmed = next;
   }
-  applyUIState(st);
-  update();
-  _restoringUndo = false;
-  if (undoStack.length === 0) {
+  undoBtn.disabled = !undoStack.length;
+  renderState(confirmed);
+}
+
+function confirmParameter(id, value, mode) {
+  commit(editParameter(confirmed, D[confirmed.sel], id, value, mode));
+}
+
+function popUndo() {
+  finishEditing();
+  if (!undoStack.length) return;
+  confirmed = undoStack.pop();
+  renderState(confirmed);
+  if (!undoStack.length) {
     if (document.activeElement === undoBtn) document.getElementById('btn-snap').focus();
     undoBtn.disabled = true;
   }
@@ -468,6 +324,7 @@ function popUndo() {
 // ─── Init all controls ───
 export function initControls() {
   injectDataIcons();
+  confirmed = defaults('meropenem');
 
   const classes = new Set(Object.values(D).map(d => d.cat));
   const filter = document.getElementById('class-tabs');
@@ -497,11 +354,11 @@ export function initControls() {
       const b = document.createElement('button');
       b.className = 'db';
       b.dataset.k = k;
-      b.setAttribute('aria-pressed', String(k === sel));
+      b.setAttribute('aria-pressed', String(k === confirmed.sel));
       b.innerHTML = '<span class="db-name">' + d.l + '</span>';
       b.addEventListener('click', () => {
-        if (!_restoringUndo) pushUndo();
-        selectDrug(k);
+        finishEditing();
+        commit(defaults(k));
         setDrugListOpen(false);
         btnSelectDrug.focus();
       });
@@ -529,94 +386,27 @@ export function initControls() {
   }
 
   // Scenarios
-  SCENARIOS.forEach(function (s) {
+  SCENARIOS.forEach(function (s, index) {
     const b = document.createElement('button');
     b.className = 'sc-btn';
     b.textContent = s.l;
     b.title = s.desc; b.dataset.drug = s.d;
     b.addEventListener('click', function () {
-      if (!_restoringUndo) pushUndo();
-      const currentState = getCurrentUIState();
-      const defaultState = getDefaultDrugState(s.d, D[s.d], currentState.wt, { gfr: currentState.gfr });
-      const scenarioState = { ...applyScenarioPatch(defaultState, s.p), scenario: s.l, targetContext: currentState.targetContext };
-      selectDrug(s.d);
-      applyUIState(scenarioState);
-      update();
+      finishEditing();
+      const base = defaults(s.d);
+      if (s.d === confirmed.sel) base.targetContext = confirmed.targetContext;
+      commit({ ...applyScenarioPatch(base, s.p), scenario: index });
     });
     scEl.appendChild(b);
   });
 
-  // Dual input sync
-  const P = [
-    { s: 'dose', n: 'dose-n' }, { s: 'int', n: 'int-n' }, { s: 'inf', n: 'inf-n' },
-    { s: 'gfr', n: 'gfr-n' }, { s: 'wt', n: 'wt-n' },
-    { s: 'ld', n: 'ld-n' }, { s: 'ldc', n: 'ldc-n' }, { s: 'ldi', n: 'ldi-n' }
-  ];
-  P.forEach(function (p) {
-    const sl = document.getElementById(p.s), nm = document.getElementById(p.n);
-    let beforeEdit;
-    nm.addEventListener('focus', () => { beforeEdit = captureState(); });
-    function commit(value) {
-      if (beforeEdit && value !== sl.value) {
-        pushUndo(beforeEdit);
-        beforeEdit = null;
-      }
-      const continuous = p.s === 'int' && document.querySelector('.inf-btn.on[data-v="ci"]');
-      sl.value = value;
-      if (nm.valueAsNumber !== sl.valueAsNumber) nm.value = sl.value;
-      if (continuous) setInfusionMinutes(Number(sl.value) * 60);
-
-      if (p.s === 'ld' || p.s === 'ldc') {
-        const dose = document.getElementById('ld-n');
-        const count = document.getElementById('ldc-n');
-        if (Number(sl.value) === 0) {
-          const other = p.s === 'ld' ? 'ldc' : 'ld';
-          document.getElementById(other).value = document.getElementById(other + '-n').value = 0;
-        } else if (p.s === 'ld' && !Number(count.value)) {
-          count.value = document.getElementById('ldc').value = D[sel].defLd || 1;
-        } else if (p.s === 'ldc' && !Number(dose.value)) {
-          dose.value = document.getElementById('ld').value = document.getElementById('dose-n').value;
-        }
-      }
-      if (p.s === 'wt') {
-        const state = getCurrentUIState();
-        const preset = SCENARIOS.find(s => s.l === state.scenario);
-        if (preset?.p.doseMgKg) {
-          applyUIState(applyScenarioPatch(state, preset.p));
-          update();
-          return;
-        }
-        updateMgKgDose();
-      }
-      updateEdited();
-    }
-    sl.addEventListener('input', () => commit(sl.value));
-    nm.addEventListener('input', () => {
-      // A partial number (e.g. 1 in 1000) must survive until typing is done.
-      if (nm.value !== '' && nm.validity.valid) commit(nm.value);
-    });
-    function finishEditing() {
-      if (nm.value === '') nm.value = sl.value;
-      else if (nm.value !== sl.value) commit(nm.value);
-    }
-    nm.addEventListener('change', finishEditing);
-    nm.addEventListener('blur', () => { finishEditing(); beforeEdit = null; });
-  });
-
-  // MIC controls
-  const micSlider = document.getElementById('mic');
   const micDisplay = document.getElementById('mic-n');
   for (const value of MIC_STEPS) micDisplay.add(new Option(String(value), String(value)));
-  function chooseMic(index) {
-    if (!_restoringUndo) pushUndo();
-    micSlider.value = index;
-    micSlider.dispatchEvent(new Event('input'));
+  function chooseMic(value) {
+    finishEditing();
+    confirmParameter('mic', value);
   }
-  micDisplay.addEventListener('change', () => chooseMic(micDisplay.selectedIndex));
-  micSlider.addEventListener('input', () => {
-    micDisplay.value = micFromSlider(micSlider.value);
-    updateEdited();
-  });
+  micDisplay.addEventListener('change', () => chooseMic(Number(micDisplay.value)));
   // Label every third dilution. All steps remain available on the slider and select.
   MIC_STEPS.forEach((value, index) => {
     if (index % 3) return;
@@ -624,20 +414,31 @@ export function initControls() {
     mark.textContent = value;
     mark.dataset.v = index;
     mark.setAttribute('aria-label', value + ' mg/L');
-    mark.addEventListener('click', () => chooseMic(index));
+    mark.addEventListener('click', () => chooseMic(value));
     document.getElementById('mic-btns').append(mark);
   });
-  initScales(pushUndo);
+  initScales();
+  finishEditing = bindParameterInputs({
+    preview(id, value, field) {
+      const next = editParameter(confirmed, D[confirmed.sel], id, value);
+      undoBtn.disabled = !undoStack.length && next === confirmed;
+      renderState(next, field);
+    },
+    confirm: confirmParameter,
+    cancel(field) {
+      undoBtn.disabled = !undoStack.length;
+      renderState(confirmed, field);
+    }
+  });
 
-  // Loading dose toggle
-  ldToggle.addEventListener('click', function () {
-    if (!_restoringUndo) pushUndo();
-    const open = ldContent.style.display !== 'none';
-    setLoadingDoseVisibility(!open);
+  ldToggle.addEventListener('click', () => {
+    finishEditing();
+    commit({ ...confirmed, ldOpen: !confirmed.ldOpen });
   });
 
   // Compare
   document.getElementById('btn-snap').addEventListener('click', function () {
+    finishEditing();
     const { state, result } = displayedSimulation;
     const { dose, int: interval, inf, wt, gfr, ld, ldc, ldi } = state;
     const loading = ld && ldc
@@ -666,20 +467,11 @@ export function initControls() {
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
       const tag = document.activeElement.tagName;
-      if ((tag === 'INPUT' && document.activeElement.id !== 'chart-time') || tag === 'TEXTAREA') return;
+      if ((tag === 'INPUT' && document.activeElement.type !== 'range') || tag === 'TEXTAREA') return;
       e.preventDefault(); popUndo();
     }
   });
 
-  // Undo hooks for sliders
-  ['dose', 'int', 'inf', 'gfr', 'wt', 'ld', 'ldc', 'ldi', 'mic'].forEach(function (id) {
-    const sl = document.getElementById(id);
-    sl.addEventListener('keydown', e => {
-      if (!e.repeat && /^(Arrow|Home|End|Page)/.test(e.key)) pushUndo();
-    });
-    sl.addEventListener('mousedown', function () { if (!_restoringUndo) pushUndo(); });
-    sl.addEventListener('touchstart', function () { if (!_restoringUndo) pushUndo(); }, { passive: true });
-  });
   // Mobile drawer
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sb-overlay');
@@ -719,8 +511,9 @@ export function initControls() {
   window.addEventListener('resize', function () { checkViewport(); if (chartRef.chart) chartRef.chart.resize(); });
 
   targetSelect.addEventListener('change', () => {
-    pushUndo({ ...getCurrentUIState(), targetContext: displayedSimulation.state.targetContext });
-    update();
+    const targetContext = targetSelect.value;
+    finishEditing();
+    commit({ ...confirmed, targetContext });
   });
 
   // Chart view-window dropdown
@@ -738,8 +531,8 @@ export function initControls() {
   btnSelectDrug.addEventListener('click', () => setDrugListOpen(drugList.hidden));
 
   // Initial drug selection
-  selectDrug('meropenem');
+  renderState(confirmed);
 }
 
-export function getSel() { return sel; }
+export function getSel() { return confirmed.sel; }
 

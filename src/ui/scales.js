@@ -22,7 +22,7 @@ function interpolate(stops, n, from, to) {
   return a[to] + (n - a[from]) / (b[from] - a[from]) * (b[to] - a[to]);
 }
 
-function createTimeSlider(scale, pushUndo) {
+function createTimeSlider(scale) {
   const { input } = scale;
   const slider = document.createElement('input');
   slider.type = 'range';
@@ -34,7 +34,6 @@ function createTimeSlider(scale, pushUndo) {
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  slider.addEventListener('pointerdown', () => pushUndo());
   slider.addEventListener('input', () => {
     const x = slider.valueAsNumber / 10000;
     const near = slider.clientWidth && scale.stops.find(stop => Math.abs(stop.x - x) * slider.clientWidth <= 5);
@@ -51,7 +50,6 @@ function createTimeSlider(scale, pushUndo) {
     }[event.key];
     if (value === undefined) return;
     event.preventDefault();
-    if (!event.repeat) pushUndo();
     commit(value);
   });
   return slider;
@@ -78,11 +76,11 @@ function positionMarks({ group, marks }) {
 }
 
 let scales = [];
-export function initScales(pushUndo) {
+export function initScales() {
   scales = Array.from(document.querySelectorAll('.cr > input[type=range]'), input => {
     const group = document.getElementById(input.id + '-btns');
     const scale = { input, group, marks: [] };
-    if (input.id === 'int' || input.id === 'inf') scale.slider = createTimeSlider(scale, pushUndo);
+    if (input.id === 'int' || input.id === 'inf') scale.slider = createTimeSlider(scale);
     const track = document.createElement('div');
     track.className = 'track';
     input.before(track);

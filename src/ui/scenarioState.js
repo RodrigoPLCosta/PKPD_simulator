@@ -14,21 +14,21 @@
  */
 export function applyScenarioPatch(baseState, patch) {
   const { ldMgKg, doseMgKg, ...fixed } = patch;
-  const nextState = {
-    ...baseState,
-    ...fixed
-  };
+  const next = { ...baseState, ...fixed };
+  if (ldMgKg !== undefined) {
+    next.ldSource = ldMgKg;
+    next.ld = ldMgKg * next.wt;
+  } else if (patch.ld !== undefined) next.ldSource = 'fixed';
+  if (doseMgKg !== undefined) {
+    next.doseSource = doseMgKg;
+    next.dose = doseMgKg * next.wt;
+  } else if (patch.dose !== undefined) next.doseSource = 'fixed';
 
-  if (ldMgKg !== undefined) nextState.ld = ldMgKg * baseState.wt;
-  if (doseMgKg !== undefined) nextState.dose = doseMgKg * baseState.wt;
-
-  if (typeof patch.ld === 'number') {
-    nextState.ldOpen = patch.ld > 0 || nextState.ldc > 0;
+  // Only the catalog's full-interval preset encodes IC as a pair of times.
+  // Ordinary edits never infer a mode from a numerical coincidence.
+  if (patch.inf !== undefined) {
+    next.infusionMode = patch.int && patch.inf === patch.int * 60 ? 'continuous' : 'fixed';
   }
-
-  if (typeof patch.ldc === 'number' && patch.ldc > 0) {
-    nextState.ldOpen = true;
-  }
-
-  return nextState;
+  if (next.ld > 0 || next.ldc > 0) next.ldOpen = true;
+  return next;
 }

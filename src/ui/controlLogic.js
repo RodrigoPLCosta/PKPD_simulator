@@ -8,7 +8,7 @@
  * @typedef {import('../types/contracts.js').Drug} Drug
  */
 
-export const MAX_INFUSION_MINUTES = 1440;
+export const MAX_INFUSION_MINUTES = 2880;
 
 /**
  * @param {Drug | undefined} drug
@@ -38,15 +38,10 @@ export function clampInfusionMinutes(minutes, maxMinutes = MAX_INFUSION_MINUTES)
 
 /**
  * @param {number} currentInfMin
- * @param {number} previousIntervalH
+ * @param {'fixed'|'continuous'} mode
  * @param {number} nextIntervalH
- * @param {number} [maxMinutes]
  * @returns {number}
  */
-export function getContinuousInfusionMinutes(currentInfMin, previousIntervalH, nextIntervalH, maxMinutes = MAX_INFUSION_MINUTES) {
-  const current = clampInfusionMinutes(currentInfMin, maxMinutes);
-  const previousInterval = Number.isFinite(previousIntervalH) ? previousIntervalH : 0;
-  const nextInterval = Number.isFinite(nextIntervalH) ? nextIntervalH : 0;
-
-  return current === previousInterval * 60 ? clampInfusionMinutes(nextInterval * 60, maxMinutes) : current;
+export function getInfusionMinutes(currentInfMin, mode, nextIntervalH) {
+  return clampInfusionMinutes(mode === 'continuous' ? nextIntervalH * 60 : currentInfMin);
 }
