@@ -65,7 +65,7 @@ it('keeps AUC shading, interpretation and the primary card in sync when switchin
   expect(el('mc-auc')).toHaveTextContent('fAUC₂₄/MIC');
   const last = label => series(chart,label).data.at(-1).y;
   expect(last('AUC24')).toBe(last('Livre'));
-  expect(el('ms')).toHaveTextContent('limiar aproximado de 30–35 h');
+  expect(el('target-label')).toHaveTextContent('limiar aproximado de 30–35 h');
   select('ciprofloxacin');
   expect(last('AUC24')).toBe(last('Total'));
   select('amikacin');

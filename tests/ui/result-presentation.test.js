@@ -10,12 +10,16 @@ const select = key => document.querySelector(`.db[data-k="${key}"]`).click();
 function checkResult(chart, key) {
   const { metric, r } = chart._pkAnnotations;
   const primary = document.querySelector('.primary');
+  expect(el('ms').firstElementChild).toBe(primary);
+  expect(primary.nextElementSibling).toBe(el('mc-class'));
+  expect(el('m-class')).toHaveTextContent(D[key].pk);
+  expect(el('pkC').compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(primary.id).toBe('mc-' + metric.card);
   expect(primary.querySelector('.mv')).toHaveTextContent(formatMetricValue(metric));
   expect(el('info-status')).toHaveTextContent(D[key].l);
   expect(el('info-status')).toHaveTextContent(formatMetricValue(metric));
   expect(el('target-label')).toHaveTextContent(metric.context);
-  expect(el('model-note')).toHaveTextContent('0–' + r.totalH + ' h');
+  expect(el('info-status')).toHaveTextContent('0–' + r.totalH + ' h');
   expect(document.querySelectorAll('.badge')).toHaveLength(metric.classifiable ? 1 : 0);
   expect(el('pk-info').querySelector('a')).toBeNull();
   expect(el('tab-refs').querySelectorAll('a').length).toBeGreaterThanOrEqual(2);
@@ -36,7 +40,7 @@ it('distinguishes a sample from a peak and omits an ineligible ratio without a b
   await renderApp();
   select('amikacin');
   expect(el('model-note')).toHaveTextContent('30 min após');
-  expect(el('model-note')).toHaveTextContent('total');
+  expect(el('target-label')).toHaveTextContent('total');
   fireEvent.input(el('inf-n'), { target: { value: '1440' } });
   expect(el('mc-cmaxmic')).toHaveTextContent('Sem coleta válida');
   expect(el('mc-cmaxmic').querySelector('.badge')).toBeNull();
@@ -53,7 +57,7 @@ it('reports the lack of a complete AUC window once, without adding a unit to mis
   expect(el('mc-auc').querySelector('.badge')).toBeNull();
   expect(el('model-note')).not.toHaveTextContent('AUC total de');
   el('btn-undo').click();
-  expect(el('model-note')).toHaveTextContent('24–48 h');
+  expect(el('model-note')).toHaveTextContent('24 a 48 h');
 });
 
 it('announces the result and applicable alerts once while the mobile drawer is open', async () => {
@@ -75,6 +79,7 @@ it('keeps the descriptive threshold only once and labels the component of second
   select('levofloxacin');
   expect(el('info-status').textContent.match(/30–35 h/g)).toHaveLength(1);
   select('ceftazAvi');
+  el('show-pk').click();
   expect(el('secondary-context')).toBeVisible();
   expect(el('secondary-context')).toHaveTextContent('Ceftazidima total');
   select('meropenem');

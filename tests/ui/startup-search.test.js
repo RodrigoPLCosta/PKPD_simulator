@@ -25,7 +25,7 @@ it.each([
 
 it('aligns metric explanations by visible grid positions when a card is hidden', () => {
   const css = readCssFixture('src/styles/chart.css');
-  for (const position of ['1', 'odd', 'even']) {
+  for (const position of ['3n', '3n+1', 'odd', 'even']) {
     expect(css).toContain(`.mc:nth-child(${position} of :not([hidden])) .tip`);
   }
 });

@@ -205,6 +205,7 @@ function update(state = displayedSimulation.state) {
   updateClinicalCards(sel, drug, r, gfr, state, summary);
 
   // Chart
+  document.getElementById('lg-cmp-item').hidden = !cmpData;
   updateChart(chartRef, sel, drug, r, micv, intv, cmpData, metric);
 }
 

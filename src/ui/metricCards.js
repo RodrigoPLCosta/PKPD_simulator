@@ -1,7 +1,30 @@
 import { avibactamPercent, displayConcentration, displayTrough, formatMetricValue } from '../engine/pkpdTargets.js';
 
+const FAMILY_BY_CAT = {
+  Carbapenem: 'Beta-lactâmico',
+  Cefalosporina: 'Beta-lactâmico',
+  Penicilina: 'Beta-lactâmico',
+  Aminoglicosídeo: 'Aminoglicosídeo',
+  Glicopeptídeo: 'Glicopeptídeo',
+  Fluoroquinolona: 'Fluoroquinolona',
+  Antifúngico: 'Antifúngico',
+  Lipopeptídeo: 'Lipopeptídeo',
+  Nitroimidazol: 'Nitroimidazol',
+  Oxazolidinona: 'Oxazolidinona',
+  Polimixina: 'Polimixina'
+};
+
+/**
+ * Map a drug category to its broader chemical/clinical family.
+ * @param {string} cat
+ * @returns {string}
+ */
+export function familyForCat(cat) {
+  return FAMILY_BY_CAT[cat] || cat || '';
+}
+
 function modelNote(drug, state, result, metric) {
-  const notes = [`Curva 0–${result.totalH} h.`];
+  const notes = [];
   if (drug.activeFraction) {
     const active = mg => Number((mg * drug.activeFraction).toFixed(2));
     const attack = state.ld ? ` Ataque de ${active(state.ld)} mg por dose do mesmo componente.` : '';
@@ -9,22 +32,20 @@ function modelNote(drug, state, result, metric) {
       const split = mg => `${active(mg)} mg de ceftazidima + ${Number((mg * drug.avibactam.activeFraction).toFixed(2))} mg de avibactam`;
       notes.push(`Manutenção · ${split(state.dose)}.`);
       if (state.ld) notes.push(`Ataque · ${split(state.ld)} por dose.`);
-    } else notes.push(`Curva parcial de ${drug.activeName} · ${active(state.dose)} mg em ${state.dose} mg da associação.${attack}`);
+    } else notes.push(`Curva parcial de ${drug.activeName}. Dos ${state.dose} mg da associação, ${active(state.dose)} mg correspondem ao componente simulado.${attack}`);
   }
   if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
   if (drug.noFree) notes.push('Pico total, inclusive fármaco encapsulado. Fração livre indisponível.');
   if (metric.field === 'day4Trough' && result.day4Time != null) {
-    notes.push(`Vale total antes da dose de ${result.day4Time} h.`);
+    notes.push(`Vale antes da primeira dose do dia 4, em ${result.day4Time} h.`);
   }
   if (metric.field === 'sampleMic' && result.sampleTime != null) {
-    notes.push(`Coleta em ${Number(result.sampleTime.toFixed(3))} h, 30 min após a infusão · total de ${displayConcentration(result.raw.sample)} mg/L.`);
+    notes.push(`Coleta em ${Number(result.sampleTime.toFixed(3))} h, 30 min após a infusão de manutenção · ${Number(result.raw.sample.toFixed(3))} mg/L.`);
   }
-  if (metric.card === 'tmic') notes.push(`Fração livre avaliada em ${result.ssStart}–${result.cminTime} h.`);
+  if (metric.card === 'tmic') notes.push(`Intervalo avaliado de ${result.ssStart} a ${result.cminTime} h.`);
   if (metric.card === 'auc' && metric.field !== 'aucSS24' && result.aucStart != null) {
-    notes.push(`AUC ${metric.free ? 'livre' : 'total'} ${result.aucStart}–${result.aucStart + 24} h.`);
+    notes.push(`AUC ${metric.free ? 'livre' : 'total'} de ${result.aucStart} a ${result.aucStart + 24} h.`);
   }
-  if (metric.field === 'aucSS24') notes.push('Média diária no equilíbrio da manutenção.');
-  if (metric.field === 'cmaxTotalMic') notes.push(`Pico em ${Number(result.cmaxTime.toFixed(3))} h.`);
   if (result.continuous) {
     const css = displayConcentration(result.raw.css);
     const avi = result.avibactam;
@@ -42,7 +63,7 @@ function modelNote(drug, state, result, metric) {
 }
 
 // Keep the original secondary order and move only when the main index changes.
-const order = Array.from(document.querySelectorAll('#secondary .mc'));
+const order = Array.from(document.querySelectorAll('#ms .mc'));
 
 function promote(primary) {
   const main = document.getElementById('ms');
@@ -53,13 +74,13 @@ function promote(primary) {
     previous.classList.remove('primary');
     previous.querySelector('.msb').replaceChildren();
   }
-  main.prepend(primary);
-  document.getElementById('secondary').replaceChildren(...order.filter(card => card !== primary));
+  main.replaceChildren(primary, ...order.filter(card => card !== primary));
   primary.classList.add('primary');
 }
 
 export function renderMetrics(drug, state, r, metric) {
   document.getElementById('m-class').textContent = drug.pk;
+  document.getElementById('m-class-s').textContent = familyForCat(drug.cat);
   document.getElementById('secondary-context').hidden = !metric.joint;
   document.getElementById('m-cmax').innerHTML = r.cmax + ' <span class="mu">mg/L</span>';
   document.getElementById('target-label').textContent = metric.context;
@@ -77,7 +98,8 @@ export function renderMetrics(drug, state, r, metric) {
   document.getElementById('mc-tmic').hidden = !!drug.noFree;
   const label = (metric.joint ? 'Ceftazidima ' : '') + metric.label;
   document.querySelector('#mc-tmic .ml').textContent = metric.joint ? label : time.label;
-  document.getElementById('m-tmic').textContent = drug.noFree ? '' : formatMetricValue(time);
+  document.getElementById('m-tmic').innerHTML = drug.noFree ? '' :
+    time.value === '—' ? '—' : time.value + '<span class="mu">%</span>';
   document.querySelector('#mc-tmic .tip').textContent =
     `Tempo acima da MIC com concentração livre no intervalo de ${r.ssStart} a ${r.cminTime} h.`;
   document.querySelector('#mc-auc .ml').textContent = auc.label;
@@ -111,7 +133,7 @@ export function renderMetrics(drug, state, r, metric) {
   // Preserve specific reasons such as a missing collection or an invalid window.
   const explained = !metric.classifiable && (text === 'Sem corte universal'
     || metric.context.toLowerCase().includes(text.toLowerCase()));
-  const verdict = explained ? '' : (level === 'ok' && !metric.joint ? 'Referência atingida' : text);
+  const verdict = explained ? '' : text;
   if (verdict) {
     const status = document.createElement('span');
     if (metric.classifiable) status.className = 'badge ' + level;
@@ -120,6 +142,6 @@ export function renderMetrics(drug, state, r, metric) {
   }
 
   const reading = metric.value === '—' ? 'indisponível' : formatMetricValue(metric);
-  return [label + ' · ' + reading, second, verdict, metric.context, note]
+  return [label + ' · ' + reading, second, verdict, metric.context, `Curva 0–${r.totalH} h`, note]
     .filter(Boolean).join(' · ');
 }

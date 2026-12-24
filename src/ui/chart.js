@@ -1,7 +1,7 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { displayConcentration, displayTrough, primaryMetric } from '../engine/pkpdTargets.js';
+import { displayConcentration, displayTrough, primaryMetric, formatMetricValue, avibactamPercent } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { colorSeries, readThemeTokens } from './theme.js';
 
@@ -145,6 +145,15 @@ export const pkLabelPlugin = {
       label(text, x + (flip ? -10 : 10), y + size + 8 > chart.chartArea.bottom ? y - size - 4 : y + size + 4);
     }
 
+    const narr = metric.joint
+      ? `Ceftazidima ${formatMetricValue(metric)} · Avibactam ${avibactamPercent(a.r)}%`
+      : metric.label + ' = ' + formatMetricValue(metric);
+    const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
+    ctx.font = `600 ${size}px system-ui`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = metric.joint ? theme.tooltipTitle : narrColor;
+    ctx.fillText(narr, chart.chartArea.right - 8, chart.chartArea.top - size, chart.chartArea.right - chart.chartArea.left);
+
     ctx.restore();
   }
 };
@@ -262,7 +271,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, summary
       options: {
         responsive: true, maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { top: 6 } },
+        layout: { padding: { top: ctx => captionSize(ctx) * 2 + 4 } },
         interaction: { mode: 'nearest', axis: 'x', intersect: false },
         plugins: {
           legend: { display: false },
