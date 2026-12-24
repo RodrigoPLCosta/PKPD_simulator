@@ -6,11 +6,11 @@
 .ctp { flex-wrap: wrap; gap: var(--s2) var(--s4) }
 .ch-title { margin-right: auto; flex-wrap: wrap; gap: var(--s1) var(--s2) }
 .cdn { font-weight: 700; font-size: var(--title) }
-.cdc, #target-label, .clg, .ml, .msb, .mu, .pk-k, .cmp-bar, #model-note {
+.cdc, .clg, .ml, .msb, .mu, .pk-k, .cmp-bar, #model-note {
   font-size: var(--caption);
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
-#model-note:not(:empty), .clg, .cmp-bar:has(.tag-saved:not([hidden])) { margin-top: var(--s2) }
+.clg, .cmp-bar { margin-top: var(--s2) }
 .clg { flex-wrap: wrap; gap: var(--s1) var(--s4) }
 .clg > span { gap: var(--s1) }
 .ll, .ld, .la { width: var(--s4); color: var(--accent) }
@@ -21,6 +21,8 @@
 #lg-target .ld { color: var(--success) }
 #lg-free .ld { color: var(--ink) }
 #lg-avi .ld { color: var(--success); border-top-style: dotted }
+.cmp-bar:has(#cmp-tag[hidden]) { display: none }
+#lg-cmp-item { display: inline-flex; gap: var(--s2); align-items: center; font-weight: 600; margin-right: var(--s1) }
 #lg-cmp-item svg { color: var(--ink) }
 .dose-mark { width: .58em; height: .58em; border-radius: 50% }
 /* Reserve space for results and collapsed sections without resizing when opened. */
@@ -29,17 +31,39 @@
 .cw:has(#chart-time:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
 .ms {
   display: grid;
-  grid-template-columns: 1.4fr 1.2fr repeat(4, minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0,1fr));
   gap: var(--s4);
   margin-block: var(--s4);
   padding-block: var(--s4);
   border-block: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
 }
+#secondary-context { font-size: var(--caption); font-weight: 600; margin-top: var(--s2) }
+#secondary-context:not([hidden]) + .ms { margin-top: var(--s1); padding-top: var(--s2) }
 .mc { position: relative; min-width: 0; cursor: help }
 .ml { font-weight: 600 }
 sub { line-height: 0 }
 .mv { font-size: var(--title); font-weight: 600 }
-#m-class { font-size: var(--label) }
+#ms {
+  display: grid;
+  grid-template-columns: minmax(13em, 26%) 1fr;
+  align-items: start;
+  gap: var(--s4);
+  /* Reserve the second measurement for the joint target. */
+  min-height: calc(1.25 * var(--value) + 1.5 * (var(--body) + var(--caption)));
+  margin-block: var(--s2) var(--s1);
+}
+#target-label { font-weight: 500 }
+#model-note { margin-top: var(--s1) }
+.primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+}
+.primary .ml { font-size: var(--label) }
+.primary .msb { flex-basis: 100% }
+.primary .msb > div { color: var(--ink); font-size: var(--body); font-weight: 600 }
+.primary .tip { top: 100%; bottom: auto; left: 0; right: auto }
 .primary .mv { font-size: var(--value); line-height: 1.25 }
 .primary .ml, .badge { color: var(--accent); font-weight: 700 }
 .primary:not(.joint):has(.ok) :is(.ml,.mv,.badge) { color: var(--success) }
@@ -58,7 +82,11 @@ sub { line-height: 0 }
   z-index: 1;
 }
 .mc:is(:focus,:hover) .tip { display: block }
-.mc:nth-last-child(-n+2) .tip { right: 0 }
+.ms .mc:nth-last-child(-n+2) .tip { right: 0 }
+@media (min-width: 1061px), (min-width: 681px) and (max-width: 768px) {
+  .ms:has([hidden]) { grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .ms .mc:nth-child(1 of :not([hidden])) .tip { right: auto }
+}
 #info-alert { margin-bottom: var(--s4) }
 #info-alert[data-level=danger] { border-left: 3px solid; padding-left: var(--s2) }
 .info-card-title { display: inline; font-weight: 700; margin-right: var(--s1) }
@@ -81,26 +109,28 @@ sub { line-height: 0 }
 .education[open] summary span { transform: rotate(90deg) }
 .education[open] { padding-bottom: var(--s4) }
 .education :is(p, #info-model) { max-width: 95ch; overflow-wrap: anywhere }
-.education p + p, #info-model, #info-model + p, .pk-tgt, .warn-model { margin-top: var(--s2) }
+.education p + p, #info-model, #info-model + p, .warn-model { margin-top: var(--s2) }
 .explanation span[style*="color"] { color: var(--alert) !important; font-weight: 600 }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: var(--s3); margin-top: var(--s2) }
 .pk-title, .pk-v { font-weight: 600 }
 
 @media (max-width: 1240px) {
   .cw { height: max(320px, min(52vh, 32vw), 100dvh - 38rem) }
-  .ms { grid-template-columns: repeat(3, minmax(0,1fr)) }
-  .mc:nth-child(3n of :not([hidden])) .tip { right: 0 }
-  .mc:nth-child(3n+1 of :not([hidden])) .tip { right: auto }
+}
+@media (min-width: 769px) and (max-width: 1060px), (max-width: 680px) {
+  #ms { grid-template-columns: 1fr; min-height: 0; gap: var(--s1); margin-block: var(--s2) }
+  .primary .msb { flex-basis: auto }
+  .primary.joint .msb { flex-basis: 100% }
+  .ms { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .ms .mc:nth-child(odd of :not([hidden])) .tip { right: auto }
+  .ms .mc:nth-child(even of :not([hidden])) .tip { right: 0 }
 }
 @media (max-width: 1060px) {
   .cw { height: max(280px, 36vh, 100dvh - 41rem) }
 }
 @media (max-width: 560px) {
-  .ms { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s3) }
-  .mc:nth-child(odd of :not([hidden])) .tip { right: auto }
-  .mc:nth-child(even of :not([hidden])) .tip { right: 0 }
+  .ms { gap: var(--s3) }
   .clg { gap: var(--s1) var(--s2) }
-  .ch-title { display: block }
-  .cdc { display: block }
+  .ch-title { gap: var(--s2) }
   .cw { height: max(260px, 100dvh - 47rem) }
 }

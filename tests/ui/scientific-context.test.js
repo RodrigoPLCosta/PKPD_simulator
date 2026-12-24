@@ -48,7 +48,7 @@ it('omits unbound liposomal indices, removes arbitrary bands and restores free s
   expect(el('lg-free')).not.toBeVisible();
   expect(el('pk-info')).toHaveTextContent('Não modelada');
   expect(series(chart, 'Livre')).toBeUndefined();
-  expect(el('info-status')).toHaveTextContent('Sem corte universal');
+  expect(el('info-status')).toHaveTextContent('sem alvo adulto universal');
   for (const key of ['amphoB_lipo', 'teicoplanin']) {
     select(key);
     expect(chart.data.datasets.some(d => d.label.startsWith('Unc-'))).toBe(false);
@@ -65,7 +65,7 @@ it('keeps AUC shading, interpretation and the primary card in sync when switchin
   expect(el('mc-auc')).toHaveTextContent('fAUC₂₄/MIC');
   const last = label => series(chart,label).data.at(-1).y;
   expect(last('AUC24')).toBe(last('Livre'));
-  expect(el('mc-auc')).toHaveTextContent('Limiar aproximado de 30–35 h');
+  expect(el('ms')).toHaveTextContent('limiar aproximado de 30–35 h');
   select('ciprofloxacin');
   expect(last('AUC24')).toBe(last('Total'));
   select('amikacin');

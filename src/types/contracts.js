@@ -157,12 +157,6 @@
  */
 
 /**
- * @typedef {Object} AlertViewModel
- * @property {'warn' | 'danger' | 'ok'} level
- * @property {string[]} sections
- */
-
-/**
  * @typedef {Object} PkInfoCell
  * @property {string} key
  * @property {string} value
@@ -172,8 +166,6 @@
  * @typedef {Object} PkInfoViewModel
  * @property {string} title
  * @property {PkInfoCell[]} cells
- * @property {string} target
- * @property {string} reference
  * @property {string | undefined} warning
  */
 

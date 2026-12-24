@@ -1,36 +1,125 @@
-// @ts-check
+import { avibactamPercent, displayConcentration, displayTrough, formatMetricValue } from '../engine/pkpdTargets.js';
 
-const FAMILY_BY_CAT = {
-  Carbapenem: 'Beta-lactâmico',
-  Cefalosporina: 'Beta-lactâmico',
-  Penicilina: 'Beta-lactâmico',
-  Aminoglicosídeo: 'Aminoglicosídeo',
-  Glicopeptídeo: 'Glicopeptídeo',
-  Fluoroquinolona: 'Fluoroquinolona',
-  Antifúngico: 'Antifúngico',
-  Lipopeptídeo: 'Lipopeptídeo',
-  Nitroimidazol: 'Nitroimidazol',
-  Oxazolidinona: 'Oxazolidinona',
-  Polimixina: 'Polimixina'
-};
-
-/**
- * Map a drug category to its broader chemical/clinical family.
- * @param {string} cat
- * @returns {string}
- */
-export function familyForCat(cat) {
-  return FAMILY_BY_CAT[cat] || cat || '';
+function modelNote(drug, state, result, metric) {
+  const notes = [`Curva 0–${result.totalH} h.`];
+  if (drug.activeFraction) {
+    const active = mg => Number((mg * drug.activeFraction).toFixed(2));
+    const attack = state.ld ? ` Ataque de ${active(state.ld)} mg por dose do mesmo componente.` : '';
+    if (result.avibactam) {
+      const split = mg => `${active(mg)} mg de ceftazidima + ${Number((mg * drug.avibactam.activeFraction).toFixed(2))} mg de avibactam`;
+      notes.push(`Manutenção · ${split(state.dose)}.`);
+      if (state.ld) notes.push(`Ataque · ${split(state.ld)} por dose.`);
+    } else notes.push(`Curva parcial de ${drug.activeName} · ${active(state.dose)} mg em ${state.dose} mg da associação.${attack}`);
+  }
+  if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
+  if (drug.noFree) notes.push('Pico total, inclusive fármaco encapsulado. Fração livre indisponível.');
+  if (metric.field === 'day4Trough' && result.day4Time != null) {
+    notes.push(`Vale total antes da dose de ${result.day4Time} h.`);
+  }
+  if (metric.field === 'sampleMic' && result.sampleTime != null) {
+    notes.push(`Coleta em ${Number(result.sampleTime.toFixed(3))} h, 30 min após a infusão · total de ${displayConcentration(result.raw.sample)} mg/L.`);
+  }
+  if (metric.card === 'tmic') notes.push(`Fração livre avaliada em ${result.ssStart}–${result.cminTime} h.`);
+  if (metric.card === 'auc' && metric.field !== 'aucSS24' && result.aucStart != null) {
+    notes.push(`AUC ${metric.free ? 'livre' : 'total'} ${result.aucStart}–${result.aucStart + 24} h.`);
+  }
+  if (metric.field === 'aucSS24') notes.push('Média diária no equilíbrio da manutenção.');
+  if (metric.field === 'cmaxTotalMic') notes.push(`Pico em ${Number(result.cmaxTime.toFixed(3))} h.`);
+  if (result.continuous) {
+    const css = displayConcentration(result.raw.css);
+    const avi = result.avibactam;
+    const free = displayConcentration(result.raw.freeCss, result.mic);
+    const levels = avi
+      ? `ceftazidima livre ${free} mg/L e avibactam livre ${displayConcentration(avi.raw.freeCss, 1)} mg/L`
+      : `${css} mg/L no total` + (metric.free ? ` e ${free} mg/L livres` : '');
+    notes.push(`Sem pausa. Concentração teórica no equilíbrio · ${levels}.`);
+    if (metric.card === 'auc' && metric.field !== 'aucSS24') {
+      const daily = metric.free ? result.raw.freeCss * 24 : result.raw.aucSS24;
+      notes.push(`${metric.free ? 'f' : ''}AUC₂₄,ss · ${Number(daily.toPrecision(5))} mg·h/L.`);
+    }
+  }
+  return notes.join(' ');
 }
 
-export { primaryMetric } from '../engine/pkpdTargets.js';
+// Keep the original secondary order and move only when the main index changes.
+const order = Array.from(document.querySelectorAll('#secondary .mc'));
 
-/**
- * Render a status object as the inner HTML for a `.msb` container.
- * Returns an empty string when the status is null.
- * @param {{ level: 'ok'|'warn'|'danger'|'info', text: string } | null} status
- * @returns {string}
- */
-export function renderStatusBadge(status) {
-  return status ? `<span class="badge ${status.level}">${status.text}</span>` : '';
+function promote(primary) {
+  const main = document.getElementById('ms');
+  if (main.firstElementChild === primary) return;
+
+  const previous = main.querySelector('.primary');
+  if (previous) {
+    previous.classList.remove('primary');
+    previous.querySelector('.msb').replaceChildren();
+  }
+  main.prepend(primary);
+  document.getElementById('secondary').replaceChildren(...order.filter(card => card !== primary));
+  primary.classList.add('primary');
+}
+
+export function renderMetrics(drug, state, r, metric) {
+  document.getElementById('m-class').textContent = drug.pk;
+  document.getElementById('secondary-context').hidden = !metric.joint;
+  document.getElementById('m-cmax').innerHTML = r.cmax + ' <span class="mu">mg/L</span>';
+  document.getElementById('target-label').textContent = metric.context;
+  const day4 = metric.field === 'day4Trough';
+  document.querySelector('#mc-cmin .ml').textContent = day4 ? metric.label : r.continuous ? 'Fim do intervalo' : 'Vale pré-dose';
+  document.querySelector('#mc-cmin .tip').textContent = day4
+    ? 'Concentração total antes da primeira dose do dia 4, entre 72 e 96 h.'
+    : `Concentração total em ${r.cminTime} h, no fim do último ciclo completo.`;
+  const trough = day4 ? metric.value : displayTrough(state.sel, drug, r);
+  document.getElementById('m-cmin').innerHTML = trough === '—' ? trough : trough + ' <span class="mu">mg/L</span>';
+  const auc = metric.card === 'auc' ? metric : { label: 'AUC₂₄/MIC', value: r.aucMic, unit: 'h' };
+  const peak = metric.card === 'cmaxmic' ? metric : { label: 'Cmax/MIC', value: r.cmaxTotalMic };
+  const time = metric.card === 'tmic' ? metric : { label: 'fT>MIC', value: r.pctMIC, unit: '%' };
+  document.getElementById('mc-tmic').classList.toggle('joint', metric.joint);
+  document.getElementById('mc-tmic').hidden = !!drug.noFree;
+  const label = (metric.joint ? 'Ceftazidima ' : '') + metric.label;
+  document.querySelector('#mc-tmic .ml').textContent = metric.joint ? label : time.label;
+  document.getElementById('m-tmic').textContent = drug.noFree ? '' : formatMetricValue(time);
+  document.querySelector('#mc-tmic .tip').textContent =
+    `Tempo acima da MIC com concentração livre no intervalo de ${r.ssStart} a ${r.cminTime} h.`;
+  document.querySelector('#mc-auc .ml').textContent = auc.label;
+  document.getElementById('m-aucmic').innerHTML = auc.value == null || auc.value === '—'
+    ? '—' : auc.value + ` <span class="mu">${auc.unit}</span>`;
+  document.querySelector('#mc-auc .tip').textContent = auc.field === 'aucSS24'
+    ? 'Exposição total média diária em equilíbrio, calculada pela manutenção e pela depuração.'
+    : r.aucStart == null ? 'Sem 24 h completas a partir de uma dose de manutenção.'
+    : `Área sob a curva ${auc.free ? 'livre' : 'total'} de ${r.aucStart} a ${r.aucStart + 24} h${auc.absolute ? '.' : ', dividida pela MIC.'}`;
+  document.querySelector('#mc-cmaxmic .ml').textContent = peak.label;
+  document.getElementById('m-cmaxmic').textContent = peak.value ?? '—';
+  document.querySelector('#mc-cmaxmic .tip').textContent = peak.field === 'sampleMic'
+    ? 'Concentração total 30 min após a última infusão de manutenção com coleta válida, dividida pela MIC.'
+    : 'Pico total de toda a simulação, incluindo o ataque, dividido pela MIC.';
+
+  const note = modelNote(drug, state, r, metric);
+  document.getElementById('model-note').textContent = note;
+  const primary = document.getElementById('mc-' + metric.card);
+  promote(primary);
+  const details = primary.querySelector('.msb');
+  details.replaceChildren();
+  const inhibitor = metric.joint ? avibactamPercent(r) : null;
+  const second = metric.joint ? 'Avibactam fT>1 mg/L = ' + formatMetricValue({ value: inhibitor, unit: '%' }) : '';
+  if (second) {
+    const extra = document.createElement('div');
+    extra.textContent = second;
+    details.append(extra);
+  }
+  const { level, text } = metric.status;
+  // Descriptive references already explain the absence of a cutoff.
+  // Preserve specific reasons such as a missing collection or an invalid window.
+  const explained = !metric.classifiable && (text === 'Sem corte universal'
+    || metric.context.toLowerCase().includes(text.toLowerCase()));
+  const verdict = explained ? '' : (level === 'ok' && !metric.joint ? 'Referência atingida' : text);
+  if (verdict) {
+    const status = document.createElement('span');
+    if (metric.classifiable) status.className = 'badge ' + level;
+    status.textContent = verdict;
+    details.append(status);
+  }
+
+  const reading = metric.value === '—' ? 'indisponível' : formatMetricValue(metric);
+  return [label + ' · ' + reading, second, verdict, metric.context, note]
+    .filter(Boolean).join(' · ');
 }

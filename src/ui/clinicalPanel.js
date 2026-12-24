@@ -2,77 +2,52 @@
 
 import EDU from '../drugs/educContent.js';
 import { ADV } from '../drugs/index.js';
-import { avibactamPercent, getAlerts, formatMetricValue } from '../engine/pkpdTargets.js';
+import { getAlerts } from '../engine/pkpdTargets.js';
 
 /**
  * Strip the leading bold "label" (e.g. "<b>Limitações do modelo:</b>") from
  * a piece of HTML so the same string can be reused inside a card without
  * repeating the section title.
- * @param {string} html
+ * @param {string} sel
  */
-function stripLeadingLabel(html) {
-  return html.replace(/^\s*<b>[^<]*<\/b>\s*/, '');
+export function modelLimit(sel) {
+  return ADV[sel].model.replace(/^\s*<b>[^<]*<\/b>\s*/, '');
 }
 
 /**
  * Announce the result and show only applicable observations.
  */
 export function updateClinicalCards(sel, drug, r, gfr, state, summary) {
-  const adv = ADV[sel];
-  const alerts = getAlerts(sel, drug, r, gfr, ADV, state);
-  const dynamicAlerts = alerts.ms.slice(adv ? 3 : 0);
-
-  const joint = summary.joint;
-  const value = (joint ? 'Ceftazidima ' : '') + summary.label + ' = ' + formatMetricValue(summary);
-  const secondary = joint ? 'Avibactam fT>1 mg/L = ' + avibactamPercent(r) + '%' : '';
-  if (joint) {
-    document.querySelector('#mc-tmic .ml').prepend('Ceftazidima ');
-    const extra = document.createElement('div');
-    extra.textContent = secondary;
-    document.getElementById('m-tmic-s').prepend(extra);
-  }
-  const announcement = [summary.context, value, secondary, summary.status.text, document.getElementById('model-note').textContent].filter(Boolean).join(' · ');
-  const live = document.querySelector('#info-status .info-card-text');
-  if (live.textContent !== announcement) live.textContent = announcement;
-
+  // Static adverse effects and references already have dedicated disclosures.
+  const alerts = getAlerts(sel, drug, r, gfr, {}, state);
   const alert = document.getElementById('info-alert');
-  alert.hidden = !dynamicAlerts.length;
+  alert.hidden = !alerts.ms.length;
   alert.dataset.level = alerts.lv;
-  const text = dynamicAlerts.join(' ').replace(/<b>|<\/b>/g, '');
+  const text = alerts.ms.join(' ');
   const message = alert.querySelector('.info-card-text');
   if (message.textContent !== text) message.textContent = text;
 
-  document.querySelector('#info-model .info-card-text').innerHTML =
-    adv?.model ? stripLeadingLabel(adv.model) : 'Modelo IV de um compartimento.';
+  const announcement = [drug.l, summary, text].filter(Boolean).join(' · ');
+  const live = document.querySelector('#info-status .info-card-text');
+  if (live.textContent !== announcement) live.textContent = announcement;
 }
 
 /** Refresh educational content without changing which sections are open. */
 export function updateClinicalTabs(sel, drug, metric) {
-  const classKey = { cmin: '_trough', cmaxmic: '_cmax', auc: '_auc', tmic: '_tmic' }[metric.card];
-  const base = EDU[classKey] || { why: '', ref: '' };
-  const specific = EDU[sel] || {};
+  const classKey = {
+    day4Trough: '_trough', cmaxTotalMic: '_cmax', sampleMic: '_sample',
+    aucSS24: '_steady', pctMIC: '_tmic'
+  }[metric.field] || '_auc';
   const adv = ADV[sel];
-  const interpEl = document.getElementById('tab-interp');
-  if (interpEl) {
-    let html = base.why || '<p>Selecione um antimicrobiano para ver a interpretação.</p>';
-    if (specific.extra) html += specific.extra;
-    interpEl.innerHTML = html;
-  }
-
-  const limitsEl = document.getElementById('tab-limits');
-  limitsEl.innerHTML = adv ? '<p>' + adv.adv + '</p>' : '<p>Sem limitações específicas registradas.</p>';
-
-  const refsEl = document.getElementById('tab-refs');
-  if (refsEl) {
-    const parts = [];
-    if (base.ref) parts.push('<p><b>Consensos da classe</b> · ' + base.ref + '</p>');
-    if (drug.info) parts.push('<p><b>Fontes PK/PD:</b> ' + drug.info + '</p>');
-    if (adv && adv.advRef) parts.push('<p><b>Efeitos adversos:</b> ' + adv.advRef + '</p>');
-    if (parts.length === 0) parts.push('<p>Sem referências disponíveis.</p>');
-    refsEl.innerHTML = parts.join('');
-    refsEl.querySelectorAll('a').forEach(link => {
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-    });
-  }
+  document.getElementById('tab-interp').innerHTML = EDU[classKey].why + (EDU[sel]?.extra || '');
+  document.querySelector('#info-model .info-card-text').innerHTML =
+    modelLimit(sel);
+  document.getElementById('tab-limits').innerHTML = '<p>' + adv.adv + '</p>';
+  const refs = document.getElementById('tab-refs');
+  refs.innerHTML = '<p><b>Fontes PK/PD</b> · ' + drug.info + '</p>'
+    + '<p><b>Efeitos adversos</b> · ' + adv.advRef + '</p>';
+  refs.querySelectorAll('a').forEach(link => {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  });
 }
