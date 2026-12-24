@@ -28,11 +28,51 @@ it('returns focus from mobile parameters and keeps the background inactive until
   const toggle = document.getElementById('fab-params');
   await user.click(toggle);
   expect(document.querySelector('main').inert).toBe(true);
-  expect(document.getElementById('btn-select-drug')).toHaveFocus();
+  expect(document.querySelector('#sidebar .sc-btn:not([hidden])')).toHaveFocus();
   await user.keyboard('{Escape}');
   expect(document.querySelector('main').inert).toBe(false);
   expect(toggle).toHaveFocus();
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('opens the picker from the chart heading without opening mobile parameters', async () => {
+  const user = userEvent.setup();
+  await renderApp({ width: 390 });
+  const toggle = document.querySelector('main h2 #btn-select-drug');
+  const search = document.getElementById('drug-search');
+  expect(toggle).toHaveAccessibleName('Selecionar antimicrobiano Meropenem');
+  expect(document.getElementById('sidebar')).not.toHaveTextContent('Meropenem');
+  toggle.focus();
+  await user.keyboard('{Enter}mero');
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue('mero');
+  expect(document.getElementById('sidebar')).not.toHaveClass('drawer-open');
+  await user.keyboard('{Escape}');
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await user.click(toggle);
+  expect(search).toHaveValue('');
+  await user.click(document.getElementById('target-label'));
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await user.click(toggle);
+  await user.click(document.querySelector('.db[data-k="linezolid"]'));
+  expect(toggle).toHaveAccessibleName('Selecionar antimicrobiano Linezolida');
+  await user.click(document.getElementById('fab-params'));
+  expect(document.getElementById('sidebar')).toHaveFocus();
+  await user.tab();
+  expect(document.getElementById('wt-n')).toHaveFocus();
+});
+
+it('closes the picker on keyboard exit without stealing focus', async () => {
+  const user = userEvent.setup();
+  await renderApp();
+  const toggle = document.getElementById('btn-select-drug');
+  await user.click(toggle);
+  await user.tab({ shift: true });
+  expect(toggle).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(document.getElementById('sidebar')).toContainElement(document.activeElement);
 });
 
 it('filters the list and keeps the favorite and drug buttons independent', async () => {

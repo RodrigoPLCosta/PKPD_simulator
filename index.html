@@ -36,26 +36,7 @@
 <p id="startup" role="status">Carregando simulador…</p>
 <div class="ly">
 <div class="sb-overlay" id="sb-overlay"></div>
-<aside class="sb" id="sidebar" aria-label="Parâmetros">
-  <div class="panel-section">
-    <h2 class="sr-only" id="drug-heading">Antimicrobiano</h2>
-    <button id="btn-select-drug" class="drug-card" aria-labelledby="drug-heading selected-drug-name selected-drug-cat" aria-expanded="false" aria-controls="drug-selection-content">
-      <span class="drug-card-info">
-        <span class="drug-card-name" id="selected-drug-name">Meropenem</span>
-        <span class="drug-card-cat" id="selected-drug-cat">Carbapenem</span>
-      </span>
-      <span class="drug-card-chev" data-ic="chevronDown"></span>
-    </button>
-    <div id="drug-selection-content" hidden>
-      <div class="drug-search-wrap">
-        <span class="drug-search-icon" data-ic="search"></span>
-        <input id="drug-search" class="drug-search" type="search" aria-label="Buscar antimicrobiano" placeholder="Buscar" autocomplete="off">
-      </div>
-      <select id="class-tabs" aria-label="Filtrar por classe"></select>
-      <div class="dg" id="dg"></div>
-      <div id="empty-search" role="status" hidden>Nenhum antimicrobiano encontrado.</div>
-    </div>
-  </div>
+<aside class="sb" id="sidebar" aria-label="Parâmetros" tabindex="-1">
   <div class="panel-section" id="panel-scenarios">
     <h2 class="st">Cenários</h2>
     <div class="sc-row" id="scenarios"></div>
@@ -135,7 +116,24 @@
 <main class="ct-a">
   <div class="cp">
     <div class="ctp">
-      <h2 class="cdn" id="ch-t">Meropenem</h2>
+      <div class="drug-picker">
+        <h2 class="cdn">
+          <button id="btn-select-drug" aria-expanded="false" aria-controls="drug-selection-content">
+            <span class="sr-only">Selecionar antimicrobiano</span>
+            <span id="ch-t">Meropenem</span>
+            <span data-ic="chevronDown" aria-hidden="true"></span>
+          </button>
+        </h2>
+        <div id="drug-selection-content" hidden>
+          <div class="drug-search-wrap">
+            <span class="drug-search-icon" data-ic="search"></span>
+            <input id="drug-search" class="drug-search" type="search" aria-label="Buscar antimicrobiano" placeholder="Buscar" autocomplete="off">
+          </div>
+          <select id="class-tabs" aria-label="Filtrar por classe"></select>
+          <div class="dg" id="dg"></div>
+          <div id="empty-search" role="status" hidden>Nenhum antimicrobiano encontrado.</div>
+        </div>
+      </div>
       <span id="target-label"></span>
     </div>
     <div id="model-note"></div>

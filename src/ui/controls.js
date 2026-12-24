@@ -127,9 +127,7 @@ function configureDrug(k) {
   const micLabel = d.avibactam ? 'MIC da associação' : 'MIC';
   document.getElementById('mic-label').textContent = micLabel;
   for (const id of ['mic', 'mic-n']) document.getElementById(id).setAttribute('aria-label', micLabel + ' em mg/L');
-  document.getElementById('selected-drug-name').textContent = d.l;
-  const catEl = document.getElementById('selected-drug-cat');
-  if (catEl) catEl.textContent = d.cat;
+  document.getElementById('btn-select-drug').title = d.cat;
   // Keep exact weight-based presets representable over the full weight range.
   const presets = SCENARIOS.filter(s => s.d === k);
   const weight = document.getElementById('wt');
@@ -154,7 +152,7 @@ function configureDrug(k) {
   let hasScenarios = false;
   scEl.querySelectorAll('.sc-btn').forEach(function (btn) {
     const show = btn.dataset.drug === k;
-    btn.style.display = show ? '' : 'none';
+    btn.hidden = !show;
     btn.classList.remove('active');
     if (show) hasScenarios = true;
   });
@@ -426,7 +424,9 @@ export function initControls() {
       // Hidden tracks had zero width. Place their marks before the first visible frame.
       refreshScales();
       sidebar.scrollTop = 0;
-      btnSelectDrug.focus({ preventScroll: true });
+      const firstScenario = scEl.querySelector('.sc-btn:not([hidden])');
+      // With no scenarios, avoid opening the numeric keyboard on the weight field.
+      (firstScenario || sidebar).focus({ preventScroll: true });
     } else if (window.innerWidth <= 768) fabBtn.focus();
   }
   function closeDrawer() { setDrawer(false); }
@@ -453,10 +453,30 @@ export function initControls() {
   const drugList = document.getElementById('drug-selection-content');
   function setDrugListOpen(open) {
     drugList.hidden = !open;
-    sidebar.scrollTop = 0;
     btnSelectDrug.setAttribute('aria-expanded', String(open));
+    if (open) {
+      activeDrugSearch = drugSearch.value = '';
+      activeClassFilter = filter.value = 'all';
+      updateDrugFilter();
+      dg.scrollTop = 0;
+      drugSearch.focus();
+    }
   }
   btnSelectDrug.addEventListener('click', () => setDrugListOpen(drugList.hidden));
+
+  const picker = btnSelectDrug.closest('.drug-picker');
+  picker.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !drugList.hidden) {
+      event.preventDefault();
+      setDrugListOpen(false);
+      btnSelectDrug.focus();
+    }
+  });
+  function dismissDrugList(event) {
+    if (!drugList.hidden && !picker.contains(event.target)) setDrugListOpen(false);
+  }
+  document.addEventListener('pointerdown', dismissDrugList);
+  document.addEventListener('focusin', dismissDrugList);
 
   // Initial drug selection
   renderState(confirmed);
