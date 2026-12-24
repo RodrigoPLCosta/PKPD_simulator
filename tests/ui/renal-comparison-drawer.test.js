@@ -7,13 +7,19 @@ const byId = id => document.getElementById(id);
 it('M06 — preserves drug-specific renal information even at high filtration', async () => {
   await renderApp();
   fireEvent.input(byId('gfr'), { target: { value: '160' } });
-  expect(byId('gfr-b')).toHaveTextContent('ARC');
-  expect(byId('renal-rec')).toHaveTextContent(/clearance aumentado/i);
-  document.querySelector('[data-k="polymyxinB"]').click();
-  expect(byId('renal-rec')).toHaveTextContent(/não ajustar pela TFG/i);
-  expect(byId('renal-rec')).not.toHaveTextContent(/otimizada|prolongada/i);
-  document.querySelector('[data-k="ceftriaxone"]').click();
-  expect(byId('renal-rec')).toHaveTextContent(/sem ajuste renal/i);
+  expect(byId('gfr-b')).toHaveTextContent('Depuração simulada');
+  expect(byId('renal-rec')).toHaveTextContent('23.33% maior');
+  for (const key of ['polymyxinB', 'oxacillin', 'amphoB_lipo']) {
+    document.querySelector(`[data-k="${key}"]`).click();
+    expect(byId('renal-rec')).toHaveTextContent(/não altera a depuração/);
+  }
+  document.querySelector('[data-k="ceftazAvi"]').click();
+  for (const value of [50,30,15,5]) {
+    fireEvent.input(byId('gfr'), {target: {value}});
+    expect(byId('renal-rec')).toHaveTextContent(/ceftazidima.*menor.*avibactam.*menor/i);
+    expect(byId('renal-pill')).not.toHaveTextContent(/ajust|DRC|diálise|dose|mg/i);
+    expect(byId('dose-n')).toHaveValue(2500);
+  }
 });
 
 it('M08 — saves the patient and loading schedule with the reference curve', async () => {
@@ -25,9 +31,12 @@ it('M08 — saves the patient and loading schedule with the reference curve', as
   for (const [id, value] of [['wt',80], ['gfr',40], ['ld',2000], ['ldc',3], ['ldi',8]]) {
     fireEvent.input(byId(id), {target: {value: String(value)}});
   }
+  fireEvent.change(byId('mic-n'), { target: { value: '4' } });
   expect(label).toHaveTextContent('70 kg');
+  expect(label).toHaveTextContent('MIC 2 mg/L');
   save();
   expect(label).toHaveTextContent(/Meropenem.*1000 mg.*8 h.*30 min.*80 kg.*função renal 40 mL\/min.*3 × 2000 mg.*8 h/);
+  expect(label).toHaveTextContent('MIC 4 mg/L');
   const reference = () => chart.data.datasets.find(ds => ds.label === 'Comparação');
   const before = reference().data;
   fireEvent.input(byId('wt'), { target: { value: '90' } });

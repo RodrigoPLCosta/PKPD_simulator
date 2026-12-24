@@ -33,20 +33,21 @@ it.each(['MIC', 'weight'])('keeps both PoliB rates when editing %s first', first
   expect(el('scenarios').querySelector('.active')).toHaveTextContent('PoliB loading');
 });
 
-it.each(['mark', 'field', 'scale'])('keeps linezolid at 720 min when switching to 8 h via %s', path => {
+it.each(['mark', 'field', 'scale'])('rejects overlapping fixed linezolid infusions when switching to 8 h via %s', path => {
   drug('linezolid');
-  fireEvent.change(el('target-context'), { target: { value: 'trough' } });
   edit('dose', 480);
   edit('inf', 720);
   if (path === 'mark') mark('int', 8).click();
   if (path === 'field') edit('int', 8);
   if (path === 'scale') fireEvent.keyDown(el('int-scale'), { key: 'PageDown' });
-  expect(el('int-n')).toHaveValue(8);
-  expect(el('inf-n')).toHaveValue(720);
-  expect(el('m-cmin')).toHaveTextContent('7.3');
-  undo();
   expect(el('int-n')).toHaveValue(12);
   expect(el('inf-n')).toHaveValue(720);
+  expect(el('inf-conflict')).toHaveTextContent(/maior que o intervalo/);
+  expect(el('mc-cmin')).toHaveTextContent('Fim do intervalo');
+  undo();
+  expect(el('int-n')).toHaveValue(12);
+  expect(el('inf-n')).toHaveValue(60);
+  expect(el('inf-conflict')).toBeEmptyDOMElement();
 });
 
 it.each(['type', 'paste'])('does not infer continuous infusion from the 4 in 48 h (%s)', async path => {
@@ -67,7 +68,6 @@ it.each(['type', 'paste'])('does not infer continuous infusion from the 4 in 48 
 
 it('distinguishes Pipe/Tazo IE and IC at 4 h and restores the mode on undo', () => {
   drug('piptazo');
-  fireEvent.change(el('target-context'), { target: { value: 'consensus' } });
   edit('int', 4);
   const fixed = mark('inf', 240);
   const continuous = mark('inf', 'ci');

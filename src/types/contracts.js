@@ -1,12 +1,6 @@
 // @ts-check
 
 /**
- * @typedef {Object} RenalRecommendation
- * @property {number} g
- * @property {string} r
- */
-
-/**
  * @typedef {Object} InfusionPreset
  * @property {string} l
  * @property {number | null} v
@@ -43,12 +37,10 @@
  * @property {string} col
  * @property {number} dMin
  * @property {number} dMax
- * @property {number} dStep
  * @property {number[]} ints
  * @property {number[]} doses
  * @property {InfusionPreset[]} infP
  * @property {string} std
- * @property {RenalRecommendation[]} ren
  * @property {string} info
  * @property {string=} warn
  * @property {number=} mgkg
@@ -68,6 +60,7 @@
  * @property {number=} gfr
  * @property {number=} wt
  * @property {number=} ld
+ * @property {number=} ldInf
  * @property {number=} ldc
  * @property {number=} ldi
  */
@@ -82,7 +75,6 @@
 
 /**
  * @typedef {Object} UIState
- * @property {string=} targetContext
  * @property {number=} scenario Index of the highlighted shortcut only.
  * @property {'fixed'|'catalog'|number} doseSource A number is the exact scenario rate in mg/kg.
  * @property {'fixed'|number} ldSource Independent loading rate in mg/kg or fixed amount.
@@ -95,6 +87,7 @@
  * @property {number} gfr
  * @property {number} wt
  * @property {number} ld
+ * @property {number} ldInf
  * @property {number} ldc
  * @property {number} ldi
  * @property {boolean} ldOpen
@@ -120,9 +113,14 @@
  * @property {number | null} maintenancePeakMic
  * @property {number | null} pctMIC
  * @property {number | null} pct4MIC
- * @property {number} auc24
+ * @property {number | null} sample
+ * @property {number | null} sampleMic
+ * @property {number | null} day4Trough
+ * @property {number | null} css
+ * @property {number | null} freeCss
+ * @property {number | null} auc24
  * @property {number} aucSS24
- * @property {number} aucMic
+ * @property {number | null} aucMic
  * @property {number | null} freeAucMic
  * @property {number | null} cmaxMic
  * @property {number} cmaxTotalMic
@@ -135,6 +133,15 @@
 /**
  * @typedef {Object} Profile
  * @property {SimulationResult=} avibactam
+ * @property {number} mic
+ * @property {number} loadingMgKg
+ * @property {number} loadingCount
+ * @property {number} loadingInterval
+ * @property {number | null} sampleTime
+ * @property {number | null} day4Time
+ * @property {number | null} aucStart
+ * @property {boolean} continuous
+ * @property {boolean} overlap
  * @property {Exposure} raw
  * @property {SimulationPoint[]} pts
  * @property {SimulationPoint[]} fpts

@@ -18,12 +18,10 @@ export const MAX_INFUSION_MINUTES = 2880;
 export function getWeightBasedDose(drug, wt) {
   if (!drug?.mgkg) return drug?.dose ?? 0;
   const weight = Number.isFinite(wt) && wt > 0 ? wt : 70;
-  const step = drug.dStep || 1;
   const rawDose = drug.mgkg * weight;
-  const roundedDose = Math.round(rawDose / step) * step;
   const minDose = drug.dMin || 0;
-  const maxDose = drug.dMax || roundedDose;
-  return Math.max(minDose, Math.min(maxDose, roundedDose));
+  const maxDose = drug.dMax || rawDose;
+  return Math.max(minDose, Math.min(maxDose, rawDose));
 }
 
 /**

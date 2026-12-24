@@ -11,20 +11,18 @@
     "fr": 0.52,
     "pb": 0.92,
     "pk": "AUC-dep.",
-    "tgt": "AUC₂₄ total/MIC descritiva, sem corte universal",
+    "tgt": "AUC₂₄ total/MIC experimental em S. aureus, sem corte universal",
     "tl": null,
     "tt": "auc",
     "col": "#0ea5e9",
     "dMin": 200,
     "dMax": 1000,
-    "dStep": 50,
     "ints": [24, 48],
     "doses": [350, 500, 700],
     "infP": [{"l": "30min", "v": 30}],
     "mgkg": 10,
-    "std": "6-10 mg/kg 24/24h IV 30min · Bacteremia: 8-10 mg/kg",
-    "ren": [{"g": 30, "r": "Dose padrão"}, {"g": 0, "r": "Dose padrão q48h"}],
-    "info": "<a href=\"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1ae55ae0-d20f-4e15-b4dc-7e45c33f3152\" target=\"_blank\" rel=\"noopener noreferrer\">bula IV, seções 12.2–12.3</a> · <a href=\"https://journals.asm.org/doi/full/10.1128/aac.01532-25\" target=\"_blank\" rel=\"noopener noreferrer\">modelo populacional recente em adultos</a>",
+    "std": "10 mg/kg a cada 24 h, em 30 min. Exemplo de dose alta.",
+    "info": "<a href=\"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1ae55ae0-d20f-4e15-b4dc-7e45c33f3152\" target=\"_blank\" rel=\"noopener noreferrer\">Bula, §12.3, tabela 12</a> · <a href=\"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1ae55ae0-d20f-4e15-b4dc-7e45c33f3152\" target=\"_blank\" rel=\"noopener noreferrer\">Bula, §12.2</a>",
     "warn": ""
   }
 }

@@ -25,20 +25,21 @@ it('G05 preserves digits while entering dose, weight and interval', async () => 
   input('dose-n', 9999);
   fireEvent.blur(el('dose-n'));
   checkPair('dose', 3000);
+  expect(el('inf-conflict')).toHaveTextContent(/Limite.*3000/);
 });
 
 it('G08 updates mg/kg after shortcuts and computes weighted scenarios from current weight', () => {
   drug('amikacin');
   document.querySelector('.dose-btn[data-v="500"]').click();
-  expect(el('mgkg-badge')).toHaveTextContent('7.1 mg/kg');
+  expect(el('mgkg-badge')).toHaveTextContent('7.143 mg/kg');
   input('wt-n', 100);
-  drug('voriconazole');
-  preset('Vori loading');
-  checkPair('ld', 600);
-  checkPair('dose', 400);
+  drug('teicoplanin');
+  preset('Teico loading');
+  checkPair('ld', 1200);
+  checkPair('dose', 600);
   input('wt', 130);
-  checkPair('ld', 780);
-  checkPair('dose', 520);
+  checkPair('ld', 1560);
+  checkPair('dose', 780);
   drug('polymyxinB');
   preset('PoliB loading');
   checkPair('ld', 325);
@@ -47,15 +48,13 @@ it('G08 updates mg/kg after shortcuts and computes weighted scenarios from curre
 });
 
 it('G09 keeps loading count coherent with loading amount and enables one vancomycin dose', () => {
-  for (const key of ['teicoplanin', 'voriconazole']) {
-    drug(key);
-    checkPair('ld', 0);
-    checkPair('ldc', 0);
-    input('ld-n', 400);
-    checkPair('ldc', key === 'teicoplanin' ? 5 : 2);
-    input('ldc', 0);
-    checkPair('ld', 0);
-  }
+  drug('teicoplanin');
+  checkPair('ld', 0);
+  checkPair('ldc', 0);
+  input('ld-n', 400);
+  checkPair('ldc', 5);
+  input('ldc', 0);
+  checkPair('ld', 0);
   drug('vancomycin');
   preset('Vanco ataque');
   checkPair('ld', 2000);

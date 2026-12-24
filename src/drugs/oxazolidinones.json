@@ -12,19 +12,17 @@
     "pb": 0.31,
     "clPerKg": 0.10542857142857143,
     "pk": "AUC-dep.",
-    "tgt": "AUC₂₄ total/MIC de 80–120",
+    "tgt": "AUC₂₄ total/MIC de 80–120 h associada à resposta em bacteremia, infecções respiratórias inferiores e de pele",
     "tl": null,
     "tt": "auc",
     "col": "#06b6d4",
     "dMin": 200,
     "dMax": 900,
-    "dStep": 100,
     "ints": [8, 12],
     "doses": [300, 600],
     "infP": [{"l": "60min", "v": 60}, {"l": "2h", "v": 120}],
-    "std": "600mg 12/12h IV 60min ou VO",
-    "ren": [{"g": 0, "r": "Os metabólitos não estão representados na curva."}],
-    "info": "<a href=\"https://labeling.pfizer.com/ShowLabeling.aspx?id=649\" target=\"_blank\" rel=\"noopener noreferrer\">bula de Zyvox, seção 12.3</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/36565357/\" target=\"_blank\" rel=\"noopener noreferrer\">revisão sistemática de farmacocinética</a> · <a href=\"https://link.springer.com/article/10.1007/s00134-025-07889-y\" target=\"_blank\" rel=\"noopener noreferrer\">síntese de 2025 em pacientes críticos</a> · <a href=\"https://www.frontiersin.org/journals/public-health/articles/10.3389/fpubh.2022.967311/full\" target=\"_blank\" rel=\"noopener noreferrer\">consenso de 2022</a>",
+    "std": "600 mg a cada 12 h, em 60 min",
+    "info": "<a href=\"https://labeling.pfizer.com/ShowLabeling.aspx?id=649\" target=\"_blank\" rel=\"noopener noreferrer\">ZYVOX, §12.3, 600 mg IV a cada 12 h</a> · <a href=\"https://pubmed.ncbi.nlm.nih.gov/14674791/\" target=\"_blank\" rel=\"noopener noreferrer\">Rayner, métodos e conclusões</a> · <a href=\"https://www.frontiersin.org/journals/public-health/articles/10.3389/fpubh.2022.967311/full\" target=\"_blank\" rel=\"noopener noreferrer\">Consenso de 2022, recomendação 1</a>",
     "warn": ""
   }
 }

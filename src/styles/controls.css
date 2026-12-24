@@ -61,7 +61,7 @@
 #mic-n { cursor: pointer }
 .mgkg-badge { display: block }
 .renal-status { margin-right: var(--s1); font-weight: 700 }
-.renal-pill:not([data-status=ok]) { color: var(--alert) }
+#inf-conflict:not(:empty) { color: var(--alert); font-size: var(--caption); margin-top: var(--s2) }
 .ld-toggle { padding-inline: 0; color: var(--accent) }
 .ld-toggle.open .ld-arrow { transform: rotate(90deg) }
 .track { position: relative; height: var(--control, 32px) }

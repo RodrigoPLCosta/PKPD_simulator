@@ -2,34 +2,32 @@ import { describe, expect, it } from 'vitest';
 import { ADV, D, EDU, SCENARIOS } from '../../../src/drugs/index.js';
 
 const text = key => [D[key].tgt, D[key].std, D[key].warn, D[key].info,
-  EDU[key]?.extra, ADV[key].model, ADV[key].adv, ...D[key].ren.map(row => row.r)].join(' ');
+  EDU[key]?.extra, ADV[key].model, ADV[key].adv].join(' ');
 
 describe('PK references and limits of interpretation', () => {
-  // Restrict the 23 examples to their documented species, populations and endpoints.
   it.each([
-    ['meropenem', /40%/, /0,25 L\/kg/, /quatro vezes a MIC/],
+    ['meropenem', /≥40%/, /0,25 L\/kg/, /Grupper/],
     ['imipenem', /500 mg de imipenem com cilastatina/, /Drusano/, /0,23 L\/kg/],
     ['ertapenem', /4,4 vezes/, /95% de ligação a 100 mg\/L/, /85% a 300 mg\/L/],
-    ['cefepime', /> 60%/, /não urinárias/, /Crandon/],
-    ['ceftazidime', /0,21 L\/kg/, /10%/, /trauma/],
-    ['ceftazAvi', /avibactam livre acima de 1 mg\/L/, /1,17 h/, /6,86 L\/h/],
+    ['cefepime', /≥60%/, /classe/, /35971666/],
+    ['ceftazidime', /≥60%/, /0,21 L\/kg/, /10%/, /trauma/],
+    ['ceftazAvi', /avibactam livre acima de 1 mg\/L/i, /MIC da associação/, /1,17 h/, /6,86 L\/h/],
     ['ceftriaxone', /25 mg\/L/, /85% a 300 mg\/L/, /liquórica/],
-    ['piptazo', /BLING III .*JAMA, 2024/, /não foi estatisticamente significativa/, /Enterobacterales/],
-    ['ampicSulb', /28% para ampicilina/, /38% para sulbactam/, /A. baumannii/],
-    ['oxacillin', /93%/, /86%/, /45% é incerto/],
-    ['vancomycin', /400–600 mg·h\/L/, /MRSA/, /microdiluição/],
-    ['teicoplanin', /15–30.*20–40/, /quarto dia/, /≥900 foi uma associação/],
-    ['amikacin', /Cmax total/, /200–300 mg·h\/L/, /64–80 mg\/L/],
-    ['gentamicin', /80–120 mg·h\/L/, /80–100 mg·h\/L/, /sinergia/],
-    ['levofloxacin', /33,7/, /≥87/, /126 mL\/min/],
-    ['ciprofloxacin', /≥125/, /Cmax total\/MIC >10/, /ECOFF/],
+    ['piptazo', /BLING III .*JAMA, 2024/, /não foi estatisticamente significativa/, /Piperacilina · fT>MIC ≥50%/],
+    ['ampicSulb', /Ampicilina · fT>MIC ≥50%/, /28% para ampicilina/, /38% para sulbactam/, /A. baumannii/],
+    ['oxacillin', /93%/, /86%/, /Sem correção renal linear/],
+    ['vancomycin', /400–600 mg·h\/L/, /MRSA/, /microdiluição/, /Vancocina CP/],
+    ['teicoplanin', /15–30 mg\/L/, /quarto dia/, /MRSA não complicado/],
+    ['amikacin', /30 min após/, /≥8/, /64–80 mg\/L/, /tabela 4/],
+    ['gentamicin', /30 min após/, /≥8/, /sinergia/, /tabela 4/],
+    ['levofloxacin', /30–35 h/, /pneumococo/, /35 h não é um teto/, /126 mL\/min/],
+    ['ciprofloxacin', /≥125 h/, /Gram-negativos/, /Forrest/],
     ['daptomycin', /AUC₂₄ total/, /atividade microbiológica/, /sem corte universal/],
-    ['linezolid', /80–120/, /2–8 mg\/L/, /2–7 mg\/L/],
-    ['polymyxinB', /50–100/, /Clinical Infectious Diseases, 2013/, /independe da TFG/],
-    ['metronidazole', /metabólito hidroxi/, /sem|descritivas/, /fecal/],
+    ['linezolid', /80–120 h/, /Rayner/, /não diagnostica toxicidade/],
+    ['polymyxinB', /50–100/, /fAUC₂₄\/MIC/, /independe da TFG/],
+    ['metronidazole', /metabólito hidroxi/, /AUC₂₄ total\/MIC descritiva/, /fecal/],
     ['amphoB_lipo', /encapsula/, /100–153 h/, /sem alvo adulto universal/],
-    ['fluconazole', /fAUC₂₄\/MIC/, /89%/, /80%/],
-    ['voriconazole', /saturável/, /SBECD/, /FUNGINOS 2025/]
+    ['fluconazole', /fAUC₂₄\/MIC ≥100 h/, /89%/, /80%/, /Zoltec/]
   ])('%s retains the scientific context and linked evidence', (key, ...checks) => {
     for (const pattern of checks) expect(text(key)).toMatch(pattern);
     const refs = document.createElement('div');
@@ -42,9 +40,30 @@ describe('PK references and limits of interpretation', () => {
     }
   });
 
-  it('separates class thresholds from the conditional critical-care target', () => {
-    expect(EDU._tmic.why).toMatch(/100%.*condicional.*certeza muito baixa/);
-    expect(EDU._tmic.ref).toContain('phar.70181');
+  it('keeps the patient-independent catalog free of renal dosing instructions and inactive entries', () => {
+    const keys = Object.keys(D).sort();
+    expect(keys).toHaveLength(22);
+    expect(Object.keys(ADV).sort()).toEqual(keys);
+    expect(Object.keys(EDU).filter(key => !key.startsWith('_')).sort()).toEqual(keys);
+    for (const drug of Object.values(D)) {
+      expect(drug).not.toHaveProperty('ren');
+      expect(drug).not.toHaveProperty('dStep');
+    }
+    expect(JSON.stringify([D, ADV, EDU, SCENARIOS])).not.toMatch(/voriconazol|vori loading|DRC G4|suspender|trocar/i);
+    expect(D.oxacillin.fixedClearance).toBe(true);
+    expect(D.metronidazole.tt).toBe('auc');
+  });
+
+  it('describes adverse effects without universal risk estimates or treatment directives', () => {
+    expect(ADV.daptomycin.adv).toMatch(/CPK.*rabdomiólise/i);
+    expect(ADV.daptomycin.adv).not.toMatch(/LSN|5-10×/);
+    expect(ADV.teicoplanin.adv).not.toContain('<5%');
+    expect(ADV.ceftazAvi.adv).not.toContain('até 11%');
+    expect(ADV.oxacillin.adv).not.toMatch(/dose.dependente/);
+    expect(ADV.piptazo.adv).not.toMatch(/risco ~3×/);
+    expect(ADV.metronidazole.adv).not.toMatch(/48 ?h/);
+    expect(D.vancomycin.warn).not.toContain('superestima');
+    expect(D.levofloxacin.tgt).not.toMatch(/>|≥/);
   });
 
   it('removes contradictory universal warnings', () => {
@@ -60,6 +79,8 @@ describe('PK references and limits of interpretation', () => {
 
   it('matches the 750 mg levofloxacin example to its IV infusion time', () => {
     expect(D.levofloxacin.inf).toBe(90);
+    expect(D.levofloxacin.warn).toMatch(/60 min para 250 ou 500 mg.*90 min para 750 mg/);
+    expect(D.levofloxacin.info).toContain('699fbdb8-a6fd-476a-9b80-08197d869534');
     expect(SCENARIOS.find(s => s.d === 'levofloxacin').p).toMatchObject({ dose:750, inf:90 });
   });
 
@@ -71,6 +92,7 @@ describe('PK references and limits of interpretation', () => {
     expect(avi.activeFraction * 2500).toBe(500);
     expect(avi.vdkg * 70).toBeCloseTo(22.2);
     expect(avi.clPerKg * 70).toBeCloseTo(13.1);
+    expect(avi.hl).toBeCloseTo(Math.LN2 * 22.2 / 13.1, 12);
     expect(avi).toMatchObject({pb:0.07, fr:0.85});
   });
 

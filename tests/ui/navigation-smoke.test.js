@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from './helpers/renderApp.js';
@@ -76,9 +77,11 @@ it('keeps the joint result visible and distinguishes observations from warnings'
   expect(alert).not.toBeVisible();
   document.querySelector('[data-k="ceftazAvi"]').click();
   expect(document.querySelector('.primary')).toHaveTextContent(/Ceftazidima.*Avibactam/);
-  expect(alert).toHaveAttribute('data-level', 'info');
+  expect(alert).not.toBeVisible();
   document.querySelector('[data-k="polymyxinB"]').click();
-  expect(alert).toHaveAttribute('data-level', 'danger');
+  expect(alert).not.toBeVisible();
+  fireEvent.input(document.getElementById('dose'), {target: {value: 100}});
+  expect(alert).toHaveAttribute('data-level', 'warn');
   expect(alert).toBeVisible();
   expect(document.querySelector('.primary')).not.toHaveTextContent('Avibactam');
 });

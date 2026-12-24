@@ -4,7 +4,7 @@ import { getInfusionMinutes, getWeightBasedDose } from './controlLogic.js';
 /**
  * @typedef {import('../types/contracts.js').UIState} UIState
  * @typedef {import('../types/contracts.js').Drug} Drug
- * @typedef {'wt'|'gfr'|'mic'|'int'|'inf'|'dose'|'ld'|'ldc'|'ldi'} Parameter
+ * @typedef {'wt'|'gfr'|'mic'|'int'|'inf'|'dose'|'ld'|'ldInf'|'ldc'|'ldi'} Parameter
  */
 
 /**
@@ -59,4 +59,17 @@ export function editParameter(state, drug, key, value, mode = 'fixed') {
  */
 export function uiStatesEqual(left, right) {
   return Object.keys({ ...left, ...right }).every(key => left[key] === right[key]);
+}
+
+/** @param {UIState} state */
+export function infusionConflict(state) {
+  if (state.inf > state.int * 60) {
+    return 'Infusão maior que o intervalo. Reduza a duração ou aumente o intervalo.';
+  }
+  // Repeated loading doses precede maintenance by its own interval.
+  const gap = state.ldc > 1 ? Math.min(state.ldi, state.int) : state.int;
+  if (state.ldc && state.ldInf > gap * 60) {
+    return 'O ataque ultrapassa o início da próxima dose. Reduza a duração ou aumente o intervalo.';
+  }
+  return '';
 }

@@ -1,154 +1,150 @@
-// PK/PD references for the educational scenarios. The fraction, observation
-// window and comparison belong to the reference, not to the display card.
+// One educational reference per drug. The index in the literature may differ
+// from the measured quantity compared here (e.g. AUC/MIC vs absolute AUC).
 export const UNCERTAINTY_DRUGS = {
   teicoplanin: { reason: 'distribuição multicompartimental' },
-  voriconazole: { reason: 'metabolismo saturável' },
   amphoB_lipo: { reason: 'encapsulação lipossomal' }
 };
 
 const metrics = {
   pctMIC: { card: 'tmic', label: 'fT>MIC', unit: '%', free: true },
-  pct4MIC: { card: 'tmic', label: 'fT>4×MIC', unit: '%', free: true, multiplier: 4 },
-  cmin: { card: 'cmin', label: 'Vale', unit: 'mg/L' },
-  maintenancePeakMic: { card: 'cmaxmic', label: 'Cmax/MIC', unit: '' },
+  day4Trough: { card: 'cmin', label: 'Vale D4', unit: 'mg/L' },
+  sampleMic: { card: 'cmaxmic', label: 'C₊₃₀/MIC', unit: '' },
   cmaxTotalMic: { card: 'cmaxmic', label: 'Cmax/MIC', unit: '' },
   auc24: { card: 'auc', label: 'AUC₂₄', unit: 'mg·h/L', absolute: true },
   aucSS24: { card: 'auc', label: 'AUC₂₄,ss', unit: 'mg·h/L', absolute: true },
-  aucMic: { card: 'auc', label: 'AUC₂₄/MIC', unit: '' },
-  freeAucMic: { card: 'auc', label: 'fAUC₂₄/MIC', unit: '', free: true }
+  aucMic: { card: 'auc', label: 'AUC₂₄/MIC', unit: 'h' },
+  freeAucMic: { card: 'auc', label: 'fAUC₂₄/MIC', unit: 'h', free: true }
 };
 
-const betaMinimum = {
-  meropenem: 40, imipenem: 40, ertapenem: 40,
-  cefepime: 60, ceftazidime: 50, ceftazAvi: 50, ceftriaxone: 60,
-  piptazo: 50, ampicSulb: 50, oxacillin: 50
-};
-
-function betaOptions(sel) {
-  const lo = betaMinimum[sel];
-  const strict = sel === 'cefepime' || sel === 'ampicSulb';
-  const result = [
-    { id: 'experimental', label: 'Referência inicial ' + (strict ? '>' : '≥') + lo + '%', field: 'pctMIC', lo, strict },
-    { id: 'consensus', label: 'Individualização · 100% (2026)', field: 'pctMIC', lo: 100 },
-    { id: 'fourfold', label: 'Exploratório · 100% acima de 4×MIC', field: 'pct4MIC', lo: 100 }
-  ];
-  if (sel === 'ceftazAvi') result.unshift({ id: 'joint', label: 'Alvo conjunto · 50% para ambos', field: 'pctMIC', lo: 50 });
-  if (sel === 'ampicSulb') result.push({ id: 'tissue', label: 'Microdiálise · >70%', field: 'pctMIC', lo: 70, strict: true });
-  if (sel === 'piptazo') result.push({ id: 'bacteremia', label: 'Bacteremia por P. aeruginosa · >60,68%', field: 'pctMIC', lo: 60.68, strict: true });
-  return result;
-}
-
-function aminoOptions(amikacin) {
-  return [
-    { id: 'classic', label: 'Pico total/MIC · clássico ≥8', field: 'maintenancePeakMic', lo: 8, trough: amikacin ? 4 : 1 },
-    { id: 'idsa', label: 'ITU complicada · IDSA 2026', field: 'auc24', lo: amikacin ? 200 : 80, hi: amikacin ? 300 : 120, trough: amikacin ? 5 : 1 },
-    { id: 'icu', label: 'UTI · referência de 2020', field: 'maintenancePeakMic', lo: 8, trough: amikacin ? 2.5 : 0.5 }
-  ];
-}
-
+/** @type {Record<string, {field: keyof typeof metrics, lo?: number, hi?: number, joint?: boolean, descriptive?: string}>} */
 const references = {
-  amikacin: aminoOptions(true),
-  gentamicin: [
-    ...aminoOptions(false),
-    { id: 'empirical', label: 'Gram-negativos · empírico ≥24 h', field: 'auc24', lo: 80, hi: 100, trough: 1 }
-  ],
-  vancomycin: [
-    { id: 'mrsa', label: 'MRSA invasivo · MIC de referência 1 mg/L', field: 'auc24', lo: 400, hi: 600 },
-    { id: 'ratio', label: 'MIC simulada · exploratório', field: 'aucMic' }
-  ],
-  teicoplanin: [
-    { id: 'standard', label: 'MRSA não complicado', field: 'cmin', lo: 15, hi: 30 },
-    { id: 'severe', label: 'MRSA grave ou complicado', field: 'cmin', lo: 20, hi: 40 }
-  ],
-  linezolid: [
-    { id: 'efficacy', label: 'Exposição relativa · 80–120', field: 'aucMic', lo: 80, hi: 120 },
-    { id: 'trough', label: 'Vale total · consenso de 2022', field: 'cmin', lo: 2, hi: 8 }
-  ],
-  polymyxinB: [{ id: 'exposure', label: 'Exposição proposta no equilíbrio', field: 'aucSS24', lo: 50, hi: 100 }],
-  voriconazole: [{ id: 'illustrative', label: 'Vale ilustrativo', field: 'cmin', lo: 2, hi: 5.5 }],
-  levofloxacin: [
-    { id: 'pneumococcus', label: 'Pneumococo respiratório · livre >33,7', field: 'freeAucMic', lo: 33.7, strict: true },
-    { id: 'pneumonia', label: 'Pneumonia hospitalar · total ≥87', field: 'aucMic', lo: 87 }
-  ],
-  ciprofloxacin: [
-    { id: 'historical', label: 'Exposição total · Forrest 1993', field: 'aucMic', lo: 125 },
-    { id: 'peak', label: 'Pico total · exploratório >10', field: 'cmaxTotalMic', lo: 10, strict: true }
-  ],
-  fluconazole: [
-    { id: 'invasive', label: 'Candidíase invasiva · livre ≥100', field: 'freeAucMic', lo: 100 },
-    { id: 'experimental', label: 'AUC total · descritiva', field: 'aucMic' }
-  ],
-  daptomycin: [{ id: 'descriptive', label: 'Exposição total', field: 'aucMic' }],
-  metronidazole: [
-    { id: 'peak', label: 'Pico total', field: 'cmaxTotalMic' },
-    { id: 'exposure', label: 'Exposição total', field: 'aucMic' }
-  ],
-  amphoB_lipo: [{ id: 'illustrative', label: 'Pico total ilustrativo', field: 'cmaxTotalMic' }]
+  meropenem: { field: 'pctMIC', lo: 40 },
+  imipenem: { field: 'pctMIC', lo: 40 },
+  ertapenem: { field: 'pctMIC', lo: 40 },
+  cefepime: { field: 'pctMIC', lo: 60 },
+  ceftazidime: { field: 'pctMIC', lo: 60 },
+  ceftriaxone: { field: 'pctMIC', lo: 60 },
+  ceftazAvi: { field: 'pctMIC', lo: 50, joint: true },
+  piptazo: { field: 'pctMIC', lo: 50 },
+  ampicSulb: { field: 'pctMIC', lo: 50 },
+  oxacillin: { field: 'pctMIC', lo: 50 },
+  amikacin: { field: 'sampleMic', lo: 8 },
+  gentamicin: { field: 'sampleMic', lo: 8 },
+  vancomycin: { field: 'auc24', lo: 400, hi: 600 },
+  teicoplanin: { field: 'day4Trough', lo: 15, hi: 30 },
+  linezolid: { field: 'aucMic', lo: 80, hi: 120 },
+  polymyxinB: { field: 'aucSS24', lo: 50, hi: 100 },
+  levofloxacin: { field: 'freeAucMic', descriptive: 'Limiar aproximado de 30–35 h' },
+  ciprofloxacin: { field: 'aucMic', lo: 125 },
+  fluconazole: { field: 'freeAucMic', lo: 100 },
+  daptomycin: { field: 'aucMic' },
+  metronidazole: { field: 'aucMic' },
+  amphoB_lipo: { field: 'cmaxTotalMic' }
 };
 
-export function targetOptions(sel, drug) {
-  return drug.tt === 'tmic' ? betaOptions(sel) : references[sel];
+// Keep exact comparisons separate from the rounded UI fields. An explicit
+// null in raw means there is no eligible measurement.
+function measure(r, field) {
+  return (r.raw ?? r)[field];
 }
 
-function reference(sel, drug, context) {
-  const options = targetOptions(sel, drug);
-  return options.find(option => option.id === context) || options[0];
-}
-
-// Extra digits only if rounding would put a measurement on the wrong
-// side of a reference. Retain the inequality even at sub-display precision.
 function displayValue(r, field, limits) {
-  const raw = r.raw?.[field] ?? r[field];
+  const raw = measure(r, field);
   if (!Number.isFinite(raw)) return '—';
-  const rounded = r[field] ?? raw;
-  const crosses = (value, limit) => (raw < limit) !== (value < limit) || (raw > limit) !== (value > limit);
-  if (!limits.some(limit => crosses(rounded, limit))) return rounded;
+  const rounded = Number.isFinite(r[field]) ? r[field] : raw;
+  const crosses = (value, limit) => Math.sign(raw - limit) !== Math.sign(value - limit);
+  const cut = limits.find(n => Number.isFinite(n) && crosses(rounded, n));
+  if (cut === undefined) return rounded === 0 && raw > 0 ? Number(raw.toPrecision(3)) : rounded;
   for (let digits = 1; digits <= 4; digits++) {
     const value = Number(raw.toFixed(digits));
-    if (!limits.some(limit => crosses(value, limit))) return value;
+    if (!limits.some(n => Number.isFinite(n) && crosses(value, n))) return value;
   }
-  const limit = limits.find(n => crosses(rounded, n));
-  return (raw < limit ? '< ' : '> ') + limit;
+  return (raw < cut ? '< ' : '> ') + cut;
 }
 
-export function displayTrough(sel, drug, r, context = '') {
-  const ref = reference(sel, drug, context);
-  const limits = ref.field === 'cmin' ? [ref.lo, ref.hi] : sel === 'linezolid' ? [2, 8] : [ref.trough];
-  return displayValue(r, 'cmin', limits);
+export function displayConcentration(raw, threshold = undefined) {
+  if (!Number.isFinite(raw)) return '—';
+  const value = Number(raw.toPrecision(5));
+  if (value === threshold && raw !== threshold) return (raw < threshold ? '< ' : '> ') + threshold;
+  return value;
+}
+
+const troughLimits = {
+  amikacin: 2.5, gentamicin: 0.5, cefepime: 20, linezolid: 8
+};
+
+export function displayTrough(sel, drug, r) {
+  if (sel === 'teicoplanin') {
+    const { lo, hi } = references[sel];
+    return displayValue(r, 'day4Trough', [lo, hi]);
+  }
+  return displayValue(r, 'cmin', [troughLimits[sel]]);
+}
+
+function inhibitor(r) {
+  return measure(r.avibactam ?? {}, 'pctMIC');
 }
 
 export function avibactamPercent(r) {
-  return displayValue(r.avibactam ?? {}, 'pctMIC', [50]);
+  return displayValue(r.avibactam ?? {}, 'pctMIC', [references.ceftazAvi.lo]);
+}
+
+function noComparison(sel, ref, r, value) {
+  if (r.overlap) return 'Infusões sobrepostas';
+  if (ref.field === 'sampleMic' && (r.continuous || !Number.isFinite(r.sampleTime))) {
+    return 'Sem coleta válida 30 min após a infusão';
+  }
+  if (ref.field === 'day4Trough') {
+    if (r.continuous || !Number.isFinite(r.day4Time)) return 'Sem vale pré-dose no dia 4';
+    // Hanai et al., table 2. This loading regimen corresponds to a different
+    // reference. It does not establish the indication or disease severity.
+    if (r.loadingCount === 5 && r.loadingMgKg === 12 && r.loadingInterval === 12) {
+      return 'Referência de 15–30 mg/L não aplicável a este ataque';
+    }
+  }
+  if (metrics[ref.field].card === 'auc' && ref.field !== 'aucSS24') {
+    if (!Number.isFinite(r.aucStart)) return 'Sem 24 h completas após a manutenção';
+    if (!r.continuous && r.intH > 24) return 'AUC pós-dose · intervalo maior que 24 h';
+    if (sel === 'vancomycin' && r.mic !== 1) return 'Referência restrita à MIC de 1 mg/L';
+  }
+  if (ref.joint && (!Number.isFinite(value) || !Number.isFinite(inhibitor(r)))) {
+    return 'Alvo conjunto indisponível';
+  }
+  if (!Number.isFinite(value)) return 'Índice indisponível';
+  if (ref.lo == null) return ref.descriptive ?? 'Sem corte universal';
+  return null;
 }
 
 function classify(ref, value, drug, r) {
-  if (!Number.isFinite(value)) return { level: 'info', text: 'Índice indisponível' };
-  if (ref.lo == null) return { level: 'info', text: 'Sem corte universal' };
-  if (ref.id === 'empirical' && r.intH < 24) return { level: 'info', text: 'Intervalo <24 h' };
-  const low = ref.strict ? value <= ref.lo : value < ref.lo;
-  const inhibitor = r.avibactam?.raw?.pctMIC;
-  if (ref.id === 'joint' && Number.isFinite(inhibitor)) {
-    return low || inhibitor < 50
-      ? { level: 'danger', text: 'Alvo conjunto não atingido' }
-      : { level: 'ok', text: 'Alvo conjunto atingido' };
+  const low = value < ref.lo;
+  if (ref.joint) {
+    const lowAvi = inhibitor(r) < ref.lo;
+    if (!low && !lowAvi) return { level: 'ok', text: 'Alvo conjunto atingido' };
+    const missing = low && lowAvi ? 'ambos' : low ? 'ceftazidima' : 'avibactam';
+    return { level: 'danger', text: 'Alvo conjunto não atingido · ' + missing + ' abaixo de 50%' };
   }
   if (drug.activeFraction) {
     return { level: 'info', text: (low ? 'Abaixo' : 'Atingido') + ' · só ' + drug.activeName };
   }
   if (low) return { level: 'danger', text: 'Abaixo da referência' };
-  if (value > ref.hi) return { level: ref.id === 'efficacy' ? 'warn' : 'danger', text: 'Acima da faixa' };
-  return { level: 'ok', text: ref.hi == null ? 'Atinge ' + (ref.strict ? '>' : '≥') + ref.lo : 'Na faixa ' + ref.lo + '–' + ref.hi };
+  if (value > ref.hi) return { level: ref.field === 'aucMic' ? 'warn' : 'danger', text: 'Acima da faixa' };
+  const goal = ref.lo + (metrics[ref.field].unit === '%' ? '%' : '');
+  return { level: 'ok', text: ref.hi == null ? 'Atinge ≥' + goal : 'Na faixa ' + ref.lo + '–' + ref.hi };
 }
 
-export function primaryMetric(sel, drug, r, context = '') {
-  const ref = reference(sel, drug, context);
-  const field = ref.field;
-  const raw = r.raw?.[field] ?? r[field];
-  const value = displayValue(r, field, [ref.lo, ref.hi]);
+export function primaryMetric(sel, drug, r) {
+  const ref = references[sel];
+  const { field, lo, hi } = ref;
+  const raw = measure(r, field);
+  const reason = noComparison(sel, ref, r, raw);
   return {
-    field, value, ...metrics[field],
-    range: field === 'cmin' ? { lo: ref.lo, hi: ref.hi } : null,
-    status: classify(ref, raw, drug, r)
+    field, ...metrics[field],
+    value: displayValue(r, field, sel === 'levofloxacin' ? [30, 35] : [lo, hi]),
+    range: field === 'day4Trough' && !reason ? { lo, hi } : null,
+    context: drug.tgt,
+    classifiable: !reason,
+    joint: !!ref.joint,
+    status: reason ? { level: 'info', text: reason } : classify(ref, raw, drug, r)
   };
 }
 
@@ -157,43 +153,64 @@ export function formatMetricValue(metric) {
   return metric.value + (metric.unit && metric.unit !== '%' ? ' ' : '') + metric.unit;
 }
 
-export function getAlerts(sel, drug, r, gfr, ADV, context = '') {
+// Compare each phase with the specific presentation identified in drug.info.
+// Vancocina CP specifies 2 h for 1 g. No fixed duration is inferred for 2 g.
+function rateNotice(sel, phase, dose, minutes) {
+  if (!(dose > 0 && minutes > 0)) return '';
+  if (sel === 'vancomycin') {
+    const tooFast = dose > 10 * minutes;
+    const minTime = dose === 1000 ? 120 : 60;
+    if (tooFast || minutes < minTime) {
+      const duration = dose === 1000 ? '120 min para 1 g' : 'pelo menos 60 min';
+      return phase + ' de ' + dose + ' mg em ' + minutes + ' min. Vancocina CP prevê ' + duration + ' e até 10 mg/min.';
+    }
+  }
+  if (sel === 'levofloxacin') {
+    // DailyMed §§2.1 and 2.5: only the three documented premix doses.
+    const minTime = { 250: 60, 500: 60, 750: 90 }[dose];
+    if (minTime && minutes < minTime) {
+      return phase + ' de ' + dose + ' mg em ' + minutes + ' min. A bula americana do levofloxacino IV 5 mg/mL em glicose 5% indica pelo menos ' + minTime + ' min.';
+    }
+  }
+  if (sel === 'fluconazole' && dose > 2 * 10 * minutes) {
+    return phase + ' de ' + dose + ' mg em ' + minutes + ' min. Velocidade acima de 10 mL/min para Zoltec 2 mg/mL.';
+  }
+  return '';
+}
+
+export function getAlerts(sel, drug, r, gfr, ADV, state) {
   const ms = [];
   const adv = ADV[sel];
   if (adv) {
     ms.push(adv.adv, adv.model, '<span style="font-size:10px;font-style:italic;color:var(--tx3)">Ref: ' + adv.advRef + '</span>');
   }
-  const ref = reference(sel, drug, context);
+  const ref = references[sel];
   const raw = r.raw ?? r;
-  let lv = 'warn';
-  const trough = displayTrough(sel, drug, r, context);
-  if (sel === 'vancomycin' && raw.auc24 > 600) {
-    ms.push('AUC₂₄ = ' + displayValue(r, 'auc24', [600]) + ' mg·h/L, acima da referência de 600 mg·h/L.');
+  const value = raw[ref.field];
+  const applicable = !noComparison(sel, ref, r, value);
+  if (applicable && ref.hi != null && value > ref.hi && ref.field !== 'aucMic') {
+    const { label, unit } = metrics[ref.field];
+    const shown = displayValue(r, ref.field, [ref.hi]);
+    ms.push(label + ' de ' + shown + ' ' + unit + ', acima da referência de ' + ref.hi + ' ' + unit + '.');
   }
-  if (sel === 'polymyxinB' && raw.aucSS24 > 100) {
-    ms.push('AUC₂₄,ss = ' + displayValue(r, 'aucSS24', [100]) + ' mg·h/L, acima da faixa proposta de 50–100 mg·h/L.');
+
+  const limit = troughLimits[sel];
+  if (!r.continuous && !r.overlap && limit && Number.isFinite(raw.cmin)) {
+    const amino = ref.field === 'sampleMic';
+    const above = amino ? raw.cmin >= limit : raw.cmin > limit;
+    if (above) {
+      const trough = displayTrough(sel, drug, r);
+      const context = amino ? 'Possível acúmulo. Referência em adultos críticos <' + limit + ' mg/L.'
+        : sel === 'cefepime' ? 'Valores acima de 20 mg/L se associam a maior risco de neurotoxicidade.'
+          : 'Acima da faixa de monitorização de 2–8 mg/L.';
+      ms.push('Vale de ' + trough + ' mg/L. ' + context);
+    }
   }
-  if (ref.trough && raw.cmin >= ref.trough) {
-    ms.push('Vale de ' + trough + ' mg/L. Referência de acúmulo neste cenário abaixo de ' + ref.trough + ' mg/L.');
+  if (state) {
+    const attack = state.ldc > 0 && rateNotice(sel, 'Ataque', state.ld, state.ldInf);
+    const maintenance = rateNotice(sel, 'Manutenção', state.dose, state.inf);
+    if (attack) ms.push(attack);
+    if (maintenance) ms.push(maintenance);
   }
-  if (sel === 'linezolid' && (raw.cmin < 2 || raw.cmin > 8)) {
-    ms.push('Vale de ' + trough + ' mg/L fora da faixa de 2–8 mg/L do consenso de 2022.');
-  }
-  if (ref.field === 'cmin' && sel !== 'linezolid' && (raw.cmin < ref.lo || raw.cmin > ref.hi)) {
-    ms.push('Vale simulado de ' + trough + ' mg/L fora da referência de ' + ref.lo + '–' + ref.hi + ' mg/L.');
-  }
-  if (ms.length > (adv ? 3 : 0)) lv = 'danger';
-  if (ref.id === 'joint' && Number.isFinite(r.avibactam?.raw?.pctMIC)) {
-    ms.push('Avibactam livre acima de 1 mg/L por ' + avibactamPercent(r) + '% do intervalo. Referência conjunta ≥50% para cada componente.');
-  } else if (drug.activeFraction) {
-    ms.push('Avaliação parcial de ' + drug.activeName + '.');
-  }
-  if (drug.activeFraction && lv !== 'danger') lv = 'info';
-  if (!drug.fixedClearance && gfr < 30 && drug.fr > 0.3) {
-    ms.push('Função renal reduzida no modelo. Meia-vida estimada de ' + r.adjHL + ' h.');
-  }
-  if (!drug.fixedClearance && gfr >= 130 && drug.fr > 0.5) {
-    ms.push('Depuração renal aumentada no modelo. A exposição pode diminuir.');
-  }
-  return { ms, lv };
+  return { ms, lv: 'warn' };
 }

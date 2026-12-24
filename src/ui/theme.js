@@ -76,9 +76,9 @@ export function colorSeries(datasets, tokens) {
         series.borderColor = tokens.axisColor;
         break;
       case 'MIC':
-      case '4 × MIC':
         series.borderColor = tokens.error;
         break;
+      case 'Limiar do avibactam':
       case 'Avibactam livre':
       case 'Hi':
       case 'Lo':

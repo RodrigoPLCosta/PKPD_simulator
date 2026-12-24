@@ -1,4 +1,4 @@
-.ctp, .ch-title, .cv-window, .cv-select-wrap, .clg, .clg > span {
+.ctp, .ch-title, .clg, .clg > span {
   display: flex;
   align-items: center;
   gap: var(--s2);
@@ -6,32 +6,10 @@
 .ctp { flex-wrap: wrap; gap: var(--s2) var(--s4) }
 .ch-title { margin-right: auto; flex-wrap: wrap; gap: var(--s1) var(--s2) }
 .cdn { font-weight: 700; font-size: var(--title) }
-.cdc, .cv-label, .clg, .ml, .msb, .mu, .pk-k, .cmp-bar, #model-note {
+.cdc, #target-label, .clg, .ml, .msb, .mu, .pk-k, .cmp-bar, #model-note {
   font-size: var(--caption);
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
-.cv-select-wrap {
-  position: relative;
-  border-radius: 6px;
-  min-width: 0;
-  min-height: var(--control, 39px);
-  gap: var(--s1);
-  font-size: var(--caption);
-  color: color-mix(in srgb, var(--ink) 80%, var(--paper));
-}
-.cv-select-wrap:is(:hover, :focus-within) { color: var(--accent) }
-#chart-view {
-  appearance: none;
-  background: transparent;
-  border: none;
-  padding: 0 calc(var(--s4) + var(--s1)) 0 0;
-  font: inherit;
-  outline: none;
-}
-.cv-chev { flex: none; pointer-events: none }
-#chart-view + .cv-chev { position: absolute; right: 0 }
-.cv-chev svg { width: var(--s4); height: var(--s4) }
-#target-context { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100% }
 #model-note:not(:empty), .clg, .cmp-bar:has(.tag-saved:not([hidden])) { margin-top: var(--s2) }
 .clg { flex-wrap: wrap; gap: var(--s1) var(--s4) }
 .clg > span { gap: var(--s1) }
@@ -64,8 +42,10 @@ sub { line-height: 0 }
 #m-class { font-size: var(--label) }
 .primary .mv { font-size: var(--value); line-height: 1.25 }
 .primary .ml, .badge { color: var(--accent); font-weight: 700 }
-.primary:has(.ok) :is(.ml,.mv,.badge) { color: var(--success) }
-.primary:has(.danger,.warn) :is(.ml,.mv,.badge), .warn-model, #info-alert:not([data-level=info]) { color: var(--alert) }
+.primary:not(.joint):has(.ok) :is(.ml,.mv,.badge) { color: var(--success) }
+.primary:not(.joint):has(.danger,.warn) :is(.ml,.mv,.badge), .warn-model, #info-alert:not([data-level=info]) { color: var(--alert) }
+.joint .badge.ok { color: var(--success) }
+.joint .badge.danger { color: var(--alert) }
 .tip {
   display: none;
   position: absolute;
@@ -114,7 +94,6 @@ sub { line-height: 0 }
 }
 @media (max-width: 1060px) {
   .cw { height: max(280px, 36vh, 100dvh - 41rem) }
-  #target-control { order: 1; width: 100% }
 }
 @media (max-width: 560px) {
   .ms { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s3) }
@@ -123,7 +102,5 @@ sub { line-height: 0 }
   .clg { gap: var(--s1) var(--s2) }
   .ch-title { display: block }
   .cdc { display: block }
-  .cv-label { font-size: var(--caption) }
   .cw { height: max(260px, 100dvh - 47rem) }
-  .cv-window { gap: var(--s1) }
 }

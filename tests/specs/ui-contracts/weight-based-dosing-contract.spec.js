@@ -17,7 +17,7 @@ describe('ui contract: weight-based dosing reacts on input, not only on blur', (
     fireEvent.input(weightInput, { target: { value: '80' } });
 
     expect(weightInput.value).toBe('80');
-    expect(doseInput.value).toBe('1250');
-    expect(badge.textContent).toContain('15.6 mg/kg');
+    expect(doseInput.value).toBe('1200');
+    expect(badge.textContent).toContain('15 mg/kg');
   });
 });

@@ -158,8 +158,8 @@ describe('engine helpers', () => {
 
 describe('controlLogic helpers', () => {
   it('recalculates a weight-based dose using the current patient weight', () => {
-    expect(getWeightBasedDose(D.vancomycin, 80)).toBe(1250);
-    expect(getWeightBasedDose(D.teicoplanin, 80)).toBe(400);
+    expect(getWeightBasedDose(D.vancomycin, 80)).toBe(1200);
+    expect(getWeightBasedDose(D.teicoplanin, 80)).toBe(480);
   });
 
   it('preserves fixed default dose for non-mg/kg drugs', () => {

@@ -2,15 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { D, SCENARIOS, ADV } from '../src/drugs/index.js';
 import EDU from '../src/drugs/educContent.js';
 import { simulate } from '../src/engine/pkEngine.js';
-import { classifyGFR, renalRec } from '../src/engine/renalAdjust.js';
 import { getAlerts, UNCERTAINTY_DRUGS } from '../src/engine/pkpdTargets.js';
 
 describe('Drug database integrity', () => {
   const drugKeys = Object.keys(D);
-  const reqFields = ['l','cat','dose','int','inf','mic','vdkg','hl','fr','pb','pk','tgt','tt','col','dMin','dMax','dStep','ints','doses','infP','std','ren','info'];
+  const reqFields = ['l','cat','dose','int','inf','mic','vdkg','hl','fr','pb','pk','tgt','tt','col','dMin','dMax','ints','doses','infP','std','info'];
 
-  it('should have exactly 23 drugs', () => {
-    expect(drugKeys.length).toBe(23);
+  it('should have exactly 22 drugs', () => {
+    expect(drugKeys.length).toBe(22);
   });
 
   it.each(reqFields)('all drugs should have field "%s"', (field) => {
@@ -34,8 +33,8 @@ describe('Drug database integrity', () => {
     });
   });
 
-  it('should have 13 scenarios', () => {
-    expect(SCENARIOS.length).toBe(13);
+  it('should have 12 scenarios', () => {
+    expect(SCENARIOS.length).toBe(12);
   });
 
   it('EDU should have class keys and drug-specific entries', () => {
@@ -48,7 +47,7 @@ describe('Drug database integrity', () => {
   });
 });
 
-describe('Simulate all 23 drugs without error', () => {
+describe('Simulate all 22 drugs without error', () => {
   const drugKeys = Object.keys(D);
 
   it.each(drugKeys)('simulate %s with default params', (k) => {
@@ -62,23 +61,6 @@ describe('Simulate all 23 drugs without error', () => {
   });
 });
 
-describe('Renal adjustment module', () => {
-  it('classifyGFR returns correct categories', () => {
-    expect(classifyGFR(150).t).toBe('ARC');
-    expect(classifyGFR(100).t).toBe('Normal');
-    expect(classifyGFR(70).t).toBe('DRC G2');
-    expect(classifyGFR(40).t).toBe('DRC G3');
-    expect(classifyGFR(20).t).toBe('DRC G4');
-    expect(classifyGFR(10).t).toBe('G5/Dial.');
-  });
-
-  it('renalRec returns string for drugs with renal adjustments', () => {
-    const rec = renalRec(D.meropenem, 20);
-    expect(typeof rec).toBe('string');
-    expect(rec.length).toBeGreaterThan(0);
-  });
-});
-
 describe('Alerts and uncertainty', () => {
   it('getAlerts returns array for vancomycin', () => {
     const r = simulate(1000, 12, 60, D.vancomycin, 120, 1, 70, 0, 0, 12, 'vancomycin');
@@ -88,9 +70,9 @@ describe('Alerts and uncertainty', () => {
     expect(['warn', 'danger']).toContain(al.lv);
   });
 
-  it('UNCERTAINTY_DRUGS has teicoplanin, voriconazole, amphoB_lipo', () => {
+  it('UNCERTAINTY_DRUGS has teicoplanin and amphoB_lipo', () => {
     expect(UNCERTAINTY_DRUGS).toHaveProperty('teicoplanin');
-    expect(UNCERTAINTY_DRUGS).toHaveProperty('voriconazole');
+    expect(Object.keys(UNCERTAINTY_DRUGS)).toHaveLength(2);
     expect(UNCERTAINTY_DRUGS).toHaveProperty('amphoB_lipo');
   });
 });
