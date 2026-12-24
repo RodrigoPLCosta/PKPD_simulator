@@ -18,7 +18,17 @@ function checkResult(chart, key) {
   expect(primary.querySelector('.mv')).toHaveTextContent(formatMetricValue(metric));
   expect(el('info-status')).toHaveTextContent(D[key].l);
   expect(el('info-status')).toHaveTextContent(formatMetricValue(metric));
-  expect(el('target-label')).toHaveTextContent(metric.context);
+  expect(el('info-status')).toHaveTextContent(metric.context);
+  if (metric.card === 'tmic') {
+    expect(el('target-label')).toHaveTextContent(metric.context.match(/≥\d+%/)[0]);
+  } else expect(el('target-label')).toHaveTextContent(metric.context);
+  const area = chart.data.datasets.find(d => d.label === 'Fill' || d.label === 'AUC24');
+  expect(el('lg-fill').hidden).toBe(!area);
+  if (area) {
+    const period = `${area.data[0].x}–${area.data.at(-1).x} h`;
+    expect(el('lg-fill-text')).toHaveTextContent(period);
+    expect(el('info-status')).toHaveTextContent(period);
+  }
   expect(el('info-status')).toHaveTextContent('0–' + r.totalH + ' h');
   expect(document.querySelectorAll('.badge')).toHaveLength(metric.classifiable ? 1 : 0);
   expect(el('pk-info').querySelector('a')).toBeNull();
@@ -39,7 +49,8 @@ it.each(Object.keys(D))('presents the same primary result for %s and its presets
 it('distinguishes a sample from a peak and omits an ineligible ratio without a badge', async () => {
   await renderApp();
   select('amikacin');
-  expect(el('model-note')).toHaveTextContent('30 min após');
+  expect(el('target-label')).toHaveTextContent('30 min após');
+  expect(el('model-note')).toHaveTextContent('Coleta em 25 h');
   expect(el('target-label')).toHaveTextContent('total');
   fireEvent.input(el('inf-n'), { target: { value: '1440' } });
   expect(el('mc-cmaxmic')).toHaveTextContent('Sem coleta válida');
@@ -55,9 +66,11 @@ it('reports the lack of a complete AUC window once, without adding a unit to mis
   expect(el('m-aucmic').textContent).toBe('—');
   expect(el('info-status')).toHaveTextContent('indisponível');
   expect(el('mc-auc').querySelector('.badge')).toBeNull();
-  expect(el('model-note')).not.toHaveTextContent('AUC total de');
+  expect(el('lg-fill')).not.toBeVisible();
+  expect(el('lg-fill-text')).toBeEmptyDOMElement();
   el('btn-undo').click();
-  expect(el('model-note')).toHaveTextContent('24 a 48 h');
+  expect(el('lg-fill')).toBeVisible();
+  expect(el('lg-fill-text')).toHaveTextContent('AUC total · 24–48 h');
 });
 
 it('announces the result and applicable alerts once while the mobile drawer is open', async () => {

@@ -1,7 +1,7 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { displayConcentration, displayTrough, primaryMetric, formatMetricValue, avibactamPercent } from '../engine/pkpdTargets.js';
+import { displayConcentration, displayTrough, primaryMetric } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { colorSeries, readThemeTokens } from './theme.js';
 
@@ -145,15 +145,6 @@ export const pkLabelPlugin = {
       label(text, x + (flip ? -10 : 10), y + size + 8 > chart.chartArea.bottom ? y - size - 4 : y + size + 4);
     }
 
-    const narr = metric.joint
-      ? `Ceftazidima ${formatMetricValue(metric)} · Avibactam ${avibactamPercent(a.r)}%`
-      : metric.label + ' = ' + formatMetricValue(metric);
-    const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
-    ctx.font = `600 ${size}px system-ui`;
-    ctx.textAlign = 'right';
-    ctx.fillStyle = metric.joint ? theme.tooltipTitle : narrColor;
-    ctx.fillText(narr, chart.chartArea.right - 8, chart.chartArea.top - size, chart.chartArea.right - chart.chartArea.left);
-
     ctx.restore();
   }
 };
@@ -240,9 +231,6 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, summary
   document.getElementById('lg-free').lastChild.textContent = joint ? 'Ceftazidima livre' : 'Livre';
   document.getElementById('lg-free').hidden = !!drug.noFree;
   document.getElementById('lg-target').hidden = !metric.range;
-  document.getElementById('lg-fill').hidden = !ds.some(d => d.label === 'Fill' || d.label === 'AUC24');
-  document.getElementById('lg-fill-text').textContent = metric.card === 'auc'
-    ? (metric.free ? 'AUC livre' : 'AUC total') : joint ? 'Ceftazidima · fT>MIC' : metric.label;
   document.getElementById('lg-mic').textContent = joint ? 'MIC da associação' : 'MIC';
 
   const captionSize = ({ chart }) => chart.captionSize || 12;
@@ -271,7 +259,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, summary
       options: {
         responsive: true, maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { top: ctx => captionSize(ctx) * 2 + 4 } },
+        layout: { padding: { top: 8 } },
         interaction: { mode: 'nearest', axis: 'x', intersect: false },
         plugins: {
           legend: { display: false },

@@ -21,14 +21,15 @@ import { isFavorite, sortByFavorite, toggleFavorite } from './favorites.js';
 function showRenalEffect(drug, gfr) {
   const label = document.getElementById('gfr-b');
   const note = document.getElementById('renal-rec');
+  document.getElementById('renal-pill').hidden = !drug.fixedClearance && gfr === 120;
   if (drug.fixedClearance) {
     label.textContent = 'Sem correção linear';
     note.textContent = 'A função renal não altera a depuração neste modelo.';
     return;
   }
   const change = drug.fr * (gfr / 120 - 1) * 100;
-  label.textContent = change === 0 ? 'Referência do modelo' : 'Depuração simulada';
-  note.textContent = change === 0 ? '120 mL/min.' :
+  label.textContent = 'Depuração simulada';
+  note.textContent = gfr === 120 ? '' :
     `${drug.activeName ? drug.activeName + ' · ' : ''}${Number(Math.abs(change).toFixed(2))}% ${change < 0 ? 'menor' : 'maior'} que a 120 mL/min.`;
   if (drug.avibactam && change !== 0) {
     const avi = drug.avibactam.fr * (gfr / 120 - 1) * 100;
@@ -159,7 +160,6 @@ function configureDrug(k) {
   });
   document.getElementById('panel-scenarios').hidden = !hasScenarios;
   document.getElementById('ch-t').textContent = d.l;
-  document.getElementById('ch-s').textContent = d.cat;
   document.querySelectorAll('#dg .db').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.k === k));
   });

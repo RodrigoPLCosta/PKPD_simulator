@@ -4,6 +4,19 @@ import { readCssFixture, renderApp } from './helpers/renderApp.js';
 
 const byId = id => document.getElementById(id);
 
+it('hides the repeated baseline but retains the renal effect and fixed-clearance caveat', async () => {
+  await renderApp();
+  expect(byId('renal-pill')).not.toBeVisible();
+  expect(byId('gfr-n')).toHaveAccessibleName(/referência de 120/);
+  fireEvent.input(byId('gfr-n'), { target: { value: '160' } });
+  expect(byId('renal-pill')).toBeVisible();
+  byId('btn-undo').click();
+  expect(byId('renal-pill')).not.toBeVisible();
+  document.querySelector('[data-k="polymyxinB"]').click();
+  expect(byId('renal-pill')).toBeVisible();
+  expect(byId('renal-rec')).toHaveTextContent('não altera a depuração');
+});
+
 it('M06 — preserves drug-specific renal information even at high filtration', async () => {
   await renderApp();
   fireEvent.input(byId('gfr'), { target: { value: '160' } });

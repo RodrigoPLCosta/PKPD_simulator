@@ -23,28 +23,45 @@ export function familyForCat(cat) {
   return FAMILY_BY_CAT[cat] || cat || '';
 }
 
+function targetLabel(metric) {
+  // Retain the catalogue's cutoffs and fall back to the full wording if it changes.
+  if (metric.joint) return metric.context
+    .replace(' livre acima da MIC da associação e avibactam livre acima de ', ' fT>MIC e avibactam fT>')
+    .replace(', cada um por ', ' · cada um ');
+  return metric.context.replace(' do intervalo como referência experimental de classe', ' · alvo de classe');
+}
+
+function shadedInterval(result, metric) {
+  if (metric.card === 'tmic') {
+    const label = metric.joint ? 'Ceftazidima fT>MIC' : metric.label;
+    return `${label} · ${result.ssStart}–${result.cminTime} h`;
+  }
+  if (metric.card === 'auc' && metric.field !== 'aucSS24' && result.aucStart != null) {
+    return `AUC ${metric.free ? 'livre' : 'total'} · ${result.aucStart}–${result.aucStart + 24} h`;
+  }
+  return '';
+}
+
+function jointDetails(drug, state) {
+  const split = mg => `${Number((mg * drug.activeFraction).toFixed(2))} mg de ceftazidima + ${Number((mg * drug.avibactam.activeFraction).toFixed(2))} mg de avibactam`;
+  const attack = state.ld ? ` Ataque · ${split(state.ld)} por dose.` : '';
+  return `Manutenção · ${split(state.dose)}.${attack} Ceftazidima total nas medidas secundárias de pico, vale e exposição.`;
+}
+
 function modelNote(drug, state, result, metric) {
   const notes = [];
-  if (drug.activeFraction) {
+  if (drug.activeFraction && !metric.joint) {
     const active = mg => Number((mg * drug.activeFraction).toFixed(2));
-    const attack = state.ld ? ` Ataque de ${active(state.ld)} mg por dose do mesmo componente.` : '';
-    if (result.avibactam) {
-      const split = mg => `${active(mg)} mg de ceftazidima + ${Number((mg * drug.avibactam.activeFraction).toFixed(2))} mg de avibactam`;
-      notes.push(`Manutenção · ${split(state.dose)}.`);
-      if (state.ld) notes.push(`Ataque · ${split(state.ld)} por dose.`);
-    } else notes.push(`Curva parcial de ${drug.activeName}. Dos ${state.dose} mg da associação, ${active(state.dose)} mg correspondem ao componente simulado.${attack}`);
+    const attack = state.ld ? ` Ataque · ${active(state.ld)} mg por dose.` : '';
+    notes.push(`Curva parcial de ${drug.activeName} · ${active(state.dose)} dos ${state.dose} mg da associação.${attack}`);
   }
-  if (drug.bindingPoints) notes.push('Fração livre estimada por interpolação da ligação proteica.');
+  if (drug.bindingPoints) notes.push('Fração livre por interpolação da ligação proteica.');
   if (drug.noFree) notes.push('Pico total, inclusive fármaco encapsulado. Fração livre indisponível.');
   if (metric.field === 'day4Trough' && result.day4Time != null) {
-    notes.push(`Vale antes da primeira dose do dia 4, em ${result.day4Time} h.`);
+    notes.push(`Vale do dia 4 em ${result.day4Time} h.`);
   }
   if (metric.field === 'sampleMic' && result.sampleTime != null) {
-    notes.push(`Coleta em ${Number(result.sampleTime.toFixed(3))} h, 30 min após a infusão de manutenção · ${Number(result.raw.sample.toFixed(3))} mg/L.`);
-  }
-  if (metric.card === 'tmic') notes.push(`Intervalo avaliado de ${result.ssStart} a ${result.cminTime} h.`);
-  if (metric.card === 'auc' && metric.field !== 'aucSS24' && result.aucStart != null) {
-    notes.push(`AUC ${metric.free ? 'livre' : 'total'} de ${result.aucStart} a ${result.aucStart + 24} h.`);
+    notes.push(`Coleta em ${Number(result.sampleTime.toFixed(3))} h · ${Number(result.raw.sample.toFixed(3))} mg/L.`);
   }
   if (result.continuous) {
     const css = displayConcentration(result.raw.css);
@@ -81,9 +98,14 @@ function promote(primary) {
 export function renderMetrics(drug, state, r, metric) {
   document.getElementById('m-class').textContent = drug.pk;
   document.getElementById('m-class-s').textContent = familyForCat(drug.cat);
-  document.getElementById('secondary-context').hidden = !metric.joint;
+  const secondary = document.getElementById('secondary-context');
+  secondary.hidden = !metric.joint;
+  secondary.textContent = metric.joint ? jointDetails(drug, state) : '';
   document.getElementById('m-cmax').innerHTML = r.cmax + ' <span class="mu">mg/L</span>';
-  document.getElementById('target-label').textContent = metric.context;
+  document.getElementById('target-label').textContent = targetLabel(metric);
+  const interval = shadedInterval(r, metric);
+  document.getElementById('lg-fill').hidden = !interval;
+  document.getElementById('lg-fill-text').textContent = interval;
   const day4 = metric.field === 'day4Trough';
   document.querySelector('#mc-cmin .ml').textContent = day4 ? metric.label : r.continuous ? 'Fim do intervalo' : 'Vale pré-dose';
   document.querySelector('#mc-cmin .tip').textContent = day4
@@ -142,6 +164,6 @@ export function renderMetrics(drug, state, r, metric) {
   }
 
   const reading = metric.value === '—' ? 'indisponível' : formatMetricValue(metric);
-  return [label + ' · ' + reading, second, verdict, metric.context, `Curva 0–${r.totalH} h`, note]
+  return [label + ' · ' + reading, second, verdict, metric.context, `Curva 0–${r.totalH} h`, interval, note, secondary.textContent]
     .filter(Boolean).join(' · ');
 }

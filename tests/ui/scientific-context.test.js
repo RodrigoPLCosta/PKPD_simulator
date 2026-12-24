@@ -9,7 +9,10 @@ const series = (chart, label) => chart.data.datasets.find(d => d.label === label
 it('shows coordinated active amounts and both independent results for ceftazidime/avibactam', async () => {
   const { chart } = await renderApp();
   select('ceftazAvi');
-  expect(el('model-note')).toHaveTextContent('2000 mg de ceftazidima + 500 mg de avibactam');
+  expect(el('target-label')).toHaveTextContent('Ceftazidima fT>MIC e avibactam fT>1 mg/L · cada um ≥50% do mesmo intervalo');
+  el('show-pk').click();
+  expect(el('secondary-context')).toBeVisible();
+  expect(el('secondary-context')).toHaveTextContent('2000 mg de ceftazidima + 500 mg de avibactam');
   expect(el('info-status')).toHaveTextContent(/Ceftazidima.*Avibactam fT>1 mg\/L/);
   const inhibitor = series(chart, 'Avibactam livre').data;
   fireEvent.change(el('mic-n'), { target: { value: '4' } });
@@ -70,7 +73,7 @@ it('keeps AUC shading, interpretation and the primary card in sync when switchin
   expect(last('AUC24')).toBe(last('Total'));
   select('amikacin');
   expect(el('mc-cmaxmic')).toHaveClass('primary');
-  expect(el('model-note')).toHaveTextContent('30 min após');
+  expect(el('target-label')).toHaveTextContent('30 min após');
   expect(el('mc-cmaxmic')).toHaveTextContent('C₊₃₀/MIC');
   expect(el('mc-auc')).not.toHaveClass('primary');
   expect(el('tab-refs').querySelectorAll('a[href^="https://"]').length).toBeGreaterThanOrEqual(2);
