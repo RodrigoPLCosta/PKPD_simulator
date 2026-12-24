@@ -9,7 +9,7 @@ it('uses a scalable type ramp for text, controls, titles and numeric results', (
   expect([...tokens.matchAll(/--\w+: ([.\d]+)rem/g)].map(m => Number(m[1]) * 16)).toEqual([12, 14, 16, 20, 24]);
   expect(base).toMatch(/\.hd h1\s*\{[^}]*var\(--title\)/);
   expect(base).toMatch(/body\s*\{[^}]*var\(--body\)/);
-  expect(controls).toMatch(/\.drug-card-name\s*\{[^}]*var\(--label\)/);
+  expect(chart).toMatch(/\.cdn\s*\{[^}]*var\(--title\)/);
   expect(chart).toMatch(/\.primary .mv\s*\{[^}]*var\(--value\)/);
   expect(chart).toMatch(/\.cmp-bar[^}]*var\(--caption\)/);
   expect(base + controls + chart).not.toMatch(/font(?:-size)?:[^;}]*\dpx/);

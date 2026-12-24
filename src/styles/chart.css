@@ -1,12 +1,20 @@
-.ctp, .ch-title, .clg, .clg > span {
+.ctp, .clg, .clg > span {
   display: flex;
   align-items: center;
   gap: var(--s2);
 }
-.ctp { flex-wrap: wrap; gap: var(--s2) var(--s4) }
-.ch-title { margin-right: auto; flex-wrap: wrap; gap: var(--s1) var(--s2) }
-.cdn { font-weight: 700; font-size: var(--title) }
-.cdc, #target-label, .clg, .ml, .msb, .mu, .pk-k, .cmp-bar, #model-note {
+.ctp { position: relative; flex-wrap: wrap; gap: var(--s2) var(--s4) }
+.drug-picker { margin-right: auto; min-width: 0 }
+.cdn { display: flex; font-size: var(--title) }
+#btn-select-drug {
+  font: inherit;
+  text-align: left;
+  padding: var(--s1) var(--s2);
+  margin: calc(-1 * var(--s1)) calc(-1 * var(--s2));
+}
+#btn-select-drug [data-ic] { display: flex; color: var(--accent) }
+#btn-select-drug[aria-expanded=true] [data-ic] { transform: rotate(180deg) }
+#target-label, .clg, .ml, .msb, .mu, .pk-k, .cmp-bar, #model-note {
   font-size: var(--caption);
   color: color-mix(in srgb, var(--ink) 80%, var(--paper));
 }
@@ -100,7 +108,5 @@ sub { line-height: 0 }
   .mc:nth-child(odd of :not([hidden])) .tip { right: auto }
   .mc:nth-child(even of :not([hidden])) .tip { right: 0 }
   .clg { gap: var(--s1) var(--s2) }
-  .ch-title { display: block }
-  .cdc { display: block }
   .cw { height: max(260px, 100dvh - 47rem) }
 }

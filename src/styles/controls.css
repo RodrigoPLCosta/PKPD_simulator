@@ -1,28 +1,28 @@
 .st { font-size: var(--body); margin-bottom: var(--s2) }
-.panel-section + .panel-section {
+.panel-section:not([hidden]) + .panel-section {
   border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
   margin-top: var(--s4);
   padding-top: var(--s3);
 }
-.drug-card, .drug-card-info, .ch, .drug-row, .sc-row {
+.ch, .drug-row, .sc-row {
   display: flex;
   align-items: center;
   gap: var(--s2);
 }
-.drug-card {
-  width: 100%;
-  justify-content: space-between;
-  border: 1px solid color-mix(in srgb, var(--ink) 48%, transparent);
-  padding: var(--s2) var(--s3);
-}
-.drug-card-info { flex-wrap: wrap; gap: var(--s1) var(--s2) }
-.drug-card-name { font-size: var(--label); font-weight: 600 }
-.drug-card-cat, .renal-body, .mgkg-badge, .cu { font-size: var(--caption) }
-.drug-card[aria-expanded=true] .drug-card-chev { transform: rotate(180deg) }
+.renal-body, .mgkg-badge, .cu { font-size: var(--caption) }
 #drug-selection-content {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  width: min(100%, 26em);
   margin-top: var(--s2);
+  padding: var(--s3);
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s2);
 }
 .drug-search-wrap { position: relative; min-width: 0 }
@@ -30,10 +30,10 @@
 .drug-search { padding-left: var(--s8); width: 100%; min-height: max(40px, var(--control, 40px)) }
 #class-tabs { padding-inline: var(--s1); font-size: var(--body) }
 .dg, #empty-search { grid-column: 1 / -1 }
-.dg { max-height: min(36dvh, 280px); overflow-y: auto; padding: var(--s1); scroll-padding: var(--s1) }
+.dg { max-height: min(36dvh, 280px); overflow-y: auto; overscroll-behavior: contain; padding: var(--s1); scroll-padding: var(--s1) }
 .dg:not(:has(.drug-row:not([hidden]))) { display: none }
 .drug-row { gap: var(--s1) }
-.db { flex: 1; justify-content: start }
+.db { flex: 1; justify-content: start; text-align: left }
 .db-fav { width: calc(10 * var(--s1)) }
 .sc-row { flex-wrap: wrap; gap: var(--s1) }
 .sc-btn {
@@ -125,7 +125,7 @@
   opacity: .45;
 }
 @media (max-width: 768px) {
-  .sb button:not(.marks button), .ci { min-height: 40px }
+  .sb button:not(.marks button), .drug-row button, .ci { min-height: 40px }
   .ci { font-size: var(--label) }
   .track { height: 38px }
   .marks button { min-height: 32px }

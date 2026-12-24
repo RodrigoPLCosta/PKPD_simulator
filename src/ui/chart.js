@@ -1,15 +1,14 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { displayConcentration, displayTrough, primaryMetric, formatMetricValue, avibactamPercent } from '../engine/pkpdTargets.js';
+import { displayConcentration, displayTrough, primaryMetric } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { colorSeries, readThemeTokens } from './theme.js';
 
 // Use the same reference and concentration fraction as the metric cards.
-export function buildDatasets(sel, drug, r, micv, intv, cmpData) {
+export function buildDatasets(sel, drug, r, micv, intv, cmpData, metric = primaryMetric(sel, drug, r)) {
   const theme = readThemeTokens();
   const maxT = r.totalH;
-  const metric = primaryMetric(sel, drug, r);
   const threshold = micv;
   const ds = [
     { label: 'Total', data: r.pts, borderWidth: 2.5, pointRadius: 0, tension: 0, fill: false, order: 1 }
@@ -93,14 +92,14 @@ function drawDoseMarkers(ctx, chart, schedule, maxT, color) {
 }
 
 /**
- * Custom Chart.js plugin for PK labels and banners.
+ * Custom Chart.js plugin for PK labels and dose markers.
  */
 export const pkLabelPlugin = {
   id: 'pkLabels',
   beforeUpdate(chart) {
     chart.captionSize = parseFloat(getComputedStyle(document.querySelector('.clg')).fontSize) || 12;
   },
-  afterDraw: function (chart) {
+  afterDatasetsDraw(chart) {
     const a = chart._pkAnnotations;
     if (!a) return;
 
@@ -146,48 +145,61 @@ export const pkLabelPlugin = {
       label(text, x + (flip ? -10 : 10), y + size + 8 > chart.chartArea.bottom ? y - size - 4 : y + size + 4);
     }
 
-    const narr = metric.joint
-      ? `Ceftazidima ${formatMetricValue(metric)} · Avibactam ${avibactamPercent(a.r)}%`
-      : metric.label + ' = ' + formatMetricValue(metric);
-    const narrColor = { ok: theme.success, warn: theme.warning, danger: theme.error, info: theme.tooltipTitle }[metric.status.level];
-    ctx.font = `600 ${size}px system-ui`;
-    ctx.textAlign = 'right';
-    ctx.fillStyle = metric.joint ? theme.tooltipTitle : narrColor;
-    ctx.fillText(narr, chart.chartArea.right - 8, chart.chartArea.top - size, chart.chartArea.right - chart.chartArea.left);
-
     ctx.restore();
   }
 };
 
 const tooltipSeries = new Set(['Total', 'Livre', 'Avibactam livre', 'MIC', 'Limiar do avibactam', 'Comparação']);
-function pointLabel(label, y, annotations) {
-  const joint = annotations.metric.joint;
-  const name = joint && label === 'MIC' ? 'MIC da associação'
-    : joint && ['Total', 'Livre'].includes(label) ? 'Ceftazidima ' + label.toLowerCase() : label;
-  const threshold = label === 'Avibactam livre' ? 1 : label === 'Livre' ? annotations.micv : undefined;
-  const value = label === 'MIC' ? y : displayConcentration(y, threshold);
-  return name + ': ' + value + ' mg/L';
+function lowerBound(data, x) {
+  let lo = 0, hi = data.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (data[mid].x < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Inspect the straight segments drawn by Chart.js. Interpolated readings
+// are visual estimates only, never inputs to an exposure or classification.
+function readingAt(data, x) {
+  const lo = lowerBound(data, x);
+  const a = data[lo - 1], b = data[lo];
+  if (b?.x === x) return { y: b.y };
+  if (!a || !b) return { outside: true };
+  if (!Number.isFinite(a.y) || !Number.isFinite(b.y)) return {};
+  return { y: a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x), estimated: true };
+}
+
+function labelsAt(chart, x) {
+  const { metric, micv } = chart._pkAnnotations;
+  const lines = [];
+  for (const { label, data } of chart.data.datasets) {
+    if (!tooltipSeries.has(label)) continue;
+    const name = label === 'Comparação' ? 'Comparação total'
+      : metric.joint && label === 'MIC' ? 'MIC da associação'
+      : metric.joint && ['Total', 'Livre'].includes(label) ? 'Ceftazidima ' + label.toLowerCase() : label;
+    const constant = label === 'MIC' || label === 'Limiar do avibactam';
+    const { y, estimated, outside } = constant ? data[0] : readingAt(data, x);
+    if (!Number.isFinite(y)) {
+      lines.push(outside && label === 'Comparação' ? 'Comparação fora da curva salva' : name + ': indisponível');
+      continue;
+    }
+    const threshold = label === 'Avibactam livre' ? 1 : label === 'Livre' ? micv : undefined;
+    const value = constant ? y : displayConcentration(y, threshold);
+    lines.push(name + ': ' + (estimated ? '≈ ' : '') + value + ' mg/L');
+  }
+  return lines;
 }
 
 function bindChartTime(chart, slider) {
-  function inspect() {
+  function inspect(showTooltip) {
     const index = slider.valueAsNumber;
     const x = chart.data.datasets[0].data[index].x;
-    const active = [];
-    const labels = [Number(x.toFixed(5)) + ' h'];
-    chart.data.datasets.forEach(({ label, data }, datasetIndex) => {
-      if (!tooltipSeries.has(label)) return;
-      // The comparison may have a different sampling grid.
-      const constant = label === 'MIC' || label === 'Limiar do avibactam';
-      const i = constant ? 0 : data[index]?.x === x ? index : data.findIndex(point => point.x === x);
-      if (i < 0) {
-        if (label === 'Comparação') labels.push('Comparação sem amostra neste instante');
-        return;
-      }
-      active.push({ datasetIndex, index: i });
-      labels.push(pointLabel(label, data[i].y, chart._pkAnnotations));
-    });
+    const labels = [Number(x.toFixed(5)) + ' h', ...labelsAt(chart, x)];
     slider.setAttribute('aria-valuetext', labels.join(', '));
+    if (!showTooltip) return;
+    const active = [{ datasetIndex: 0, index }];
     chart.tooltip.setActiveElements(active, { x: chart.scales.x.getPixelForValue(x), y: chart.chartArea.top });
     chart.draw();
   }
@@ -195,8 +207,8 @@ function bindChartTime(chart, slider) {
     chart.tooltip.setActiveElements([], { x: 0, y: 0 });
     chart.draw();
   }
-  slider.addEventListener('focus', inspect);
-  slider.addEventListener('input', inspect);
+  slider.addEventListener('focus', () => inspect(true));
+  slider.addEventListener('input', () => inspect(true));
   slider.addEventListener('blur', dismiss);
   slider.addEventListener('keydown', event => {
     if (event.key === 'Escape') dismiss();
@@ -204,9 +216,9 @@ function bindChartTime(chart, slider) {
   return inspect;
 }
 
-export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
+export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData, summary) {
   const theme = readThemeTokens();
-  const { ds, yMax, cmaxPt, cminPt, metric } = buildDatasets(sel, drug, r, micv, intv, cmpData);
+  const { ds, yMax, cmaxPt, cminPt, metric } = buildDatasets(sel, drug, r, micv, intv, cmpData, summary);
   const maxT = r.totalH;
 
   const annotations = {
@@ -219,16 +231,20 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
   document.getElementById('lg-free').lastChild.textContent = joint ? 'Ceftazidima livre' : 'Livre';
   document.getElementById('lg-free').hidden = !!drug.noFree;
   document.getElementById('lg-target').hidden = !metric.range;
-  document.getElementById('lg-fill').hidden = !ds.some(d => d.label === 'Fill' || d.label === 'AUC24');
-  document.getElementById('lg-fill-text').textContent = metric.card === 'auc'
-    ? (metric.free ? 'AUC livre' : 'AUC total') : joint ? 'Ceftazidima · fT>MIC' : metric.label;
   document.getElementById('lg-mic').textContent = joint ? 'MIC da associação' : 'MIC';
 
   const captionSize = ({ chart }) => chart.captionSize || 12;
   const tickStep = maxT > 96 ? 24 : maxT > 48 ? 12 : maxT > 24 ? 8 : 4;
 
   const slider = document.getElementById('chart-time');
-  slider.max = ds[0].data.length - 1;
+  const previousTime = chartRef.chart?.data.datasets[0].data[slider.valueAsNumber]?.x;
+  const points = ds[0].data;
+  slider.max = points.length - 1;
+  // The same slider index may represent a different hour after a drug change.
+  if (previousTime != null) {
+    const i = Math.min(lowerBound(points, previousTime), points.length - 1);
+    slider.value = i && previousTime - points[i - 1].x < points[i].x - previousTime ? i - 1 : i;
+  }
   if (chartRef.chart) {
     chartRef.chart.data.datasets = ds;
     chartRef.chart._pkAnnotations = annotations;
@@ -236,7 +252,6 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
     chartRef.chart.options.scales.x.ticks.stepSize = tickStep;
     chartRef.chart.options.scales.y.max = Math.ceil(yMax);
     chartRef.chart.update('none');
-    if (document.activeElement === slider) chartRef.inspectTime();
   } else {
     chartRef.chart = new Chart(document.getElementById('pkC'), {
       type: 'line', data: { datasets: ds },
@@ -244,7 +259,7 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
       options: {
         responsive: true, maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { top: ctx => captionSize(ctx) * 2 + 4 } },
+        layout: { padding: { top: 8 } },
         interaction: { mode: 'nearest', axis: 'x', intersect: false },
         plugins: {
           legend: { display: false },
@@ -252,13 +267,13 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
             backgroundColor: theme.tooltipBackground, borderColor: theme.tooltipBorder, borderWidth: 1,
             titleFont: { family: 'system-ui', size: captionSize, weight: '500' }, bodyFont: { family: 'system-ui', size: captionSize },
             titleColor: theme.tooltipTitle, bodyColor: theme.tooltipBody, padding: 8, cornerRadius: 8,
-            filter: i => tooltipSeries.has(i.dataset.label),
+            // One time anchor for all lines, even when the closest point
+            // belongs to the saved grid or several datasets tie.
+            displayColors: false,
+            filter: (_, index) => index === 0,
             callbacks: {
-              title(items) {
-                const sample = items.find(i => !['MIC', 'Limiar do avibactam'].includes(i.dataset.label));
-                return sample ? 't = ' + Number(sample.parsed.x.toFixed(5)) + ' h' : '';
-              },
-              label: function (c) { return '  ' + pointLabel(c.dataset.label, c.parsed.y, c.chart._pkAnnotations); }
+              title: items => items.length ? 't = ' + Number(items[0].parsed.x.toFixed(5)) + ' h' : '',
+              label: item => labelsAt(item.chart, item.parsed.x)
             }
           }
         },
@@ -282,5 +297,5 @@ export function updateChart(chartRef, sel, drug, r, micv, intv, cmpData) {
     chartRef.inspectTime = bindChartTime(chartRef.chart, slider);
     chartRef.chart.update('none');
   }
+  chartRef.inspectTime(document.activeElement === slider);
 }
-

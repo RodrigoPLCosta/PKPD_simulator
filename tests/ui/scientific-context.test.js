@@ -9,7 +9,10 @@ const series = (chart, label) => chart.data.datasets.find(d => d.label === label
 it('shows coordinated active amounts and both independent results for ceftazidime/avibactam', async () => {
   const { chart } = await renderApp();
   select('ceftazAvi');
-  expect(el('model-note')).toHaveTextContent('2000 mg de ceftazidima + 500 mg de avibactam');
+  expect(el('target-label')).toHaveTextContent('Ceftazidima fT>MIC e avibactam fT>1 mg/L · cada um ≥50% do mesmo intervalo');
+  el('show-pk').click();
+  expect(el('secondary-context')).toBeVisible();
+  expect(el('secondary-context')).toHaveTextContent('2000 mg de ceftazidima + 500 mg de avibactam');
   expect(el('info-status')).toHaveTextContent(/Ceftazidima.*Avibactam fT>1 mg\/L/);
   const inhibitor = series(chart, 'Avibactam livre').data;
   fireEvent.change(el('mic-n'), { target: { value: '4' } });
@@ -48,7 +51,7 @@ it('omits unbound liposomal indices, removes arbitrary bands and restores free s
   expect(el('lg-free')).not.toBeVisible();
   expect(el('pk-info')).toHaveTextContent('Não modelada');
   expect(series(chart, 'Livre')).toBeUndefined();
-  expect(el('info-status')).toHaveTextContent('Sem corte universal');
+  expect(el('info-status')).toHaveTextContent('sem alvo adulto universal');
   for (const key of ['amphoB_lipo', 'teicoplanin']) {
     select(key);
     expect(chart.data.datasets.some(d => d.label.startsWith('Unc-'))).toBe(false);
@@ -65,12 +68,12 @@ it('keeps AUC shading, interpretation and the primary card in sync when switchin
   expect(el('mc-auc')).toHaveTextContent('fAUC₂₄/MIC');
   const last = label => series(chart,label).data.at(-1).y;
   expect(last('AUC24')).toBe(last('Livre'));
-  expect(el('mc-auc')).toHaveTextContent('Limiar aproximado de 30–35 h');
+  expect(el('target-label')).toHaveTextContent('limiar aproximado de 30–35 h');
   select('ciprofloxacin');
   expect(last('AUC24')).toBe(last('Total'));
   select('amikacin');
   expect(el('mc-cmaxmic')).toHaveClass('primary');
-  expect(el('model-note')).toHaveTextContent('30 min após');
+  expect(el('target-label')).toHaveTextContent('30 min após');
   expect(el('mc-cmaxmic')).toHaveTextContent('C₊₃₀/MIC');
   expect(el('mc-auc')).not.toHaveClass('primary');
   expect(el('tab-refs').querySelectorAll('a[href^="https://"]').length).toBeGreaterThanOrEqual(2);
