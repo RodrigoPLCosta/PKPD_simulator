@@ -22,7 +22,7 @@ it.each(SCENARIOS)('$l preserves fixed doses and exact mg/kg across weight limit
     const ld = p.ldMgKg ? p.ldMgKg * kg : p.ld ?? 0;
     const expected = { wt: kg, dose, ld, ldc: p.ldc ?? 0, int: p.int ?? D[d].int, inf: p.inf ?? D[d].inf };
     for (const [id, value] of Object.entries(expected)) {
-      expect(el(id + '-n'), id).toHaveValue(value);
+      expect(el(id + '-n'), id).toHaveValue(String(value));
       expect(el(id).valueAsNumber, id).toBe(value);
     }
   }
@@ -43,10 +43,10 @@ it('restores continuous infusion after undoing the switch to Mero IE', async () 
   await renderApp();
   preset('Mero IC-like q8h');
   preset('Mero IE 3h');
-  expect(el('inf-n')).toHaveValue(180);
+  expect(el('inf-n')).toHaveValue('180');
   el('btn-undo').click();
-  expect(el('inf-n')).toHaveValue(480);
+  expect(el('inf-n')).toHaveValue('480');
   expect(document.querySelector('.inf-btn[data-v="ci"]')).toHaveAttribute('aria-pressed', 'true');
   document.querySelector('.int-btn[data-v="12"]').click();
-  expect(el('inf-n')).toHaveValue(720);
+  expect(el('inf-n')).toHaveValue('720');
 });

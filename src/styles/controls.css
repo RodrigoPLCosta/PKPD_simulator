@@ -56,12 +56,13 @@
   font-weight: 600;
   color: var(--accent);
 }
-.ci::-webkit-inner-spin-button, .ci::-webkit-outer-spin-button { appearance: none; margin: 0 }
 .ci:hover, .ci:focus { background: color-mix(in srgb, var(--accent) 8%, transparent) }
 #mic-n { cursor: pointer }
 .mgkg-badge { display: block }
 .renal-status { margin-right: var(--s1); font-weight: 700 }
-#inf-conflict:not(:empty) { color: var(--alert); font-size: var(--caption); margin-top: var(--s2) }
+#inf-conflict:not(:empty), .parameter-message { color: var(--alert); font-size: var(--caption) }
+#inf-conflict:not(:empty) { margin-top: var(--s2) }
+.parameter-message:not(:empty) { padding-block: var(--s1) }
 .ld-toggle { padding-inline: 0; color: var(--accent) }
 .ld-toggle.open .ld-arrow { transform: rotate(90deg) }
 .track { position: relative; height: var(--control, 32px) }
@@ -76,6 +77,7 @@
 }
 .track::after { width: var(--progress); background: var(--accent) }
 .track input {
+  touch-action: pan-y pinch-zoom;
   position: relative;
   z-index: 1;
   appearance: none;

@@ -61,6 +61,6 @@ it('skips unchanged numeric fields in the undo history and groups a real edit', 
   }
   weight.blur();
   undo.click();
-  expect(weight).toHaveValue(70);
+  expect(weight).toHaveValue('70');
   expect(undo).toBeDisabled();
 });

@@ -9,7 +9,7 @@ const drug = key => document.querySelector(`.db[data-k="${key}"]`).click();
 const preset = label => [...document.querySelectorAll('.sc-btn')].find(b => b.textContent === label).click();
 function checkPair(id, expected) {
   expect(el(id).valueAsNumber).toBe(expected);
-  expect(el(id + '-n').valueAsNumber).toBe(expected);
+  expect(el(id + '-n')).toHaveValue(String(expected));
   expect(el(id + '-n').validity.valid).toBe(true);
 }
 beforeEach(async () => { await renderApp(); });
@@ -25,7 +25,7 @@ it('G05 preserves digits while entering dose, weight and interval', async () => 
   input('dose-n', 9999);
   fireEvent.blur(el('dose-n'));
   checkPair('dose', 3000);
-  expect(el('inf-conflict')).toHaveTextContent(/Limite.*3000/);
+  expect(el('dose-n')).toHaveAccessibleDescription(/máximo.*3000/i);
 });
 
 it('G08 updates mg/kg after shortcuts and computes weighted scenarios from current weight', () => {

@@ -78,13 +78,25 @@ function setPressed(button, className, pressed) {
   button.setAttribute('aria-pressed', String(pressed));
 }
 
+let messageField;
 function renderState(state, editing) {
+  if (messageField) {
+    document.getElementById(messageField.id + '-message').textContent = '';
+    messageField.removeAttribute('aria-describedby');
+    messageField = null;
+  }
   if (displayedSimulation?.state.sel !== state.sel) configureDrug(state.sel);
 
   for (const id of parameters) {
     const field = document.getElementById(id + '-n');
     if (field !== editing) field.value = state[id];
-    document.getElementById(id).value = id === 'mic' ? sliderFromMic(state.mic) : state[id];
+    const range = document.getElementById(id);
+    range.value = id === 'mic' ? sliderFromMic(state.mic) : state[id];
+    if (id !== 'mic') {
+      field.setAttribute('aria-valuemin', range.min);
+      field.setAttribute('aria-valuemax', range.max);
+      field.setAttribute('aria-valuenow', state[id]);
+    }
   }
   setLoadingDoseVisibility(state.ldOpen);
   scEl.querySelectorAll('.sc-btn').forEach((b, index) => setPressed(b, 'active', index === state.scenario));
@@ -133,17 +145,12 @@ function configureDrug(k) {
   const weight = document.getElementById('wt');
   const rates = presets.map(s => s.p.doseMgKg).filter(Boolean);
   const loading = presets.map(s => s.p.ldMgKg ? s.p.ldMgKg * weight.max : s.p.ld || 0);
-  for (const id of ['dose', 'dose-n']) {
-    const field = document.getElementById(id);
-    field.min = Math.min(d.dMin || 50, ...rates.map(rate => rate * weight.min));
-    field.max = Math.max(d.dMax || 6000, ...rates.map(rate => rate * weight.max));
-    field.step = rates.length ? 0.25 : 1;
-  }
-  for (const id of ['ld', 'ld-n']) {
-    const field = document.getElementById(id);
-    field.max = Math.max(d.dMax || 6000, ...loading);
-    field.step = rates.length ? 0.25 : 1;
-  }
+  const dose = document.getElementById('dose');
+  dose.min = Math.min(d.dMin || 50, ...rates.map(rate => rate * weight.min));
+  dose.max = Math.max(d.dMax || 6000, ...rates.map(rate => rate * weight.max));
+  const attack = document.getElementById('ld');
+  attack.max = Math.max(d.dMax || 6000, ...loading);
+  dose.step = attack.step = rates.length ? 0.25 : 1;
   renderButtons('dose', (d.doses || []).map(v => ({ v, l: formatDose(v) })));
   renderButtons('int', (d.ints || [d.int]).map(v => ({ v, l: v + 'h' })));
   renderButtons('inf', d.infP || []);
@@ -341,6 +348,13 @@ export function initControls() {
     document.getElementById('mic-btns').append(mark);
   });
   initScales();
+  for (const field of document.querySelectorAll('input.ci')) {
+    const message = document.createElement('div');
+    message.id = field.id + '-message';
+    message.className = 'parameter-message';
+    message.setAttribute('role', 'status');
+    field.closest('.ch').after(message);
+  }
   finishEditing = bindParameterInputs({
     preview(id, value, field) {
       const next = editParameter(confirmed, D[confirmed.sel], id, value);
@@ -354,10 +368,13 @@ export function initControls() {
       renderState(next, field);
     },
     confirm: confirmParameter,
-    onLimit(field, value) {
-      if (!conflict.textContent) {
-        conflict.textContent = `Limite ou passo da simulação aplicado. ${field.getAttribute('aria-label')} · ${value}.`;
-      }
+    onMessage(field, text) {
+      if (conflict.textContent) return;
+      const message = document.getElementById(field.id + '-message');
+      messageField = field;
+      field.setAttribute('aria-describedby', message.id);
+      message.textContent = text;
+      message.scrollIntoView?.({ block: 'nearest' });
     },
     cancel(field) {
       conflict.textContent = '';
@@ -433,10 +450,13 @@ export function initControls() {
   fabBtn.addEventListener('click', () => setDrawer(!sidebar.classList.contains('drawer-open')));
   overlay.addEventListener('click', closeDrawer);
 
-  let touchStartY = 0;
-  sidebar.addEventListener('touchstart', function (e) { touchStartY = e.touches[0].clientY; }, { passive: true });
+  let touchStartY;
+  sidebar.addEventListener('touchstart', function (e) {
+    touchStartY = e.touches.length === 1 && !e.target.closest('input, select, button, .track')
+      ? e.touches[0].clientY : null;
+  }, { passive: true });
   sidebar.addEventListener('touchmove', function (e) {
-    if (e.touches[0].clientY - touchStartY > 60 && sidebar.scrollTop <= 0) closeDrawer();
+    if (touchStartY != null && e.touches[0].clientY - touchStartY > 60 && sidebar.scrollTop <= 0) closeDrawer();
   }, { passive: true });
 
   document.addEventListener('keydown', function (e) {

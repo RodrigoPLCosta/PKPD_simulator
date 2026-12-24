@@ -31,7 +31,7 @@ it('M06 — preserves drug-specific renal information even at high filtration', 
     fireEvent.input(byId('gfr'), {target: {value}});
     expect(byId('renal-rec')).toHaveTextContent(/ceftazidima.*menor.*avibactam.*menor/i);
     expect(byId('renal-pill')).not.toHaveTextContent(/ajust|DRC|diálise|dose|mg/i);
-    expect(byId('dose-n')).toHaveValue(2500);
+    expect(byId('dose-n')).toHaveValue('2500');
   }
 });
 
