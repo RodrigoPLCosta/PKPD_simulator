@@ -1,5 +1,5 @@
 .st { font-size: var(--body); margin-bottom: var(--s2) }
-.panel-section:not([hidden]) + .panel-section {
+.panel-section:not([hidden], :has(.renal-space)) + .panel-section {
   border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
   margin-top: var(--s4);
   padding-top: var(--s3);
@@ -9,7 +9,7 @@
   align-items: center;
   gap: var(--s2);
 }
-.renal-body, .mgkg-badge, .cu { font-size: var(--caption) }
+.renal-space, .mgkg-badge, .cu { font-size: var(--caption) }
 #drug-selection-content {
   position: absolute;
   z-index: 2;
@@ -59,10 +59,28 @@
 .ci:hover, .ci:focus { background: color-mix(in srgb, var(--accent) 8%, transparent) }
 #mic-n { cursor: pointer }
 .mgkg-badge { display: block }
+/* The renal explanation and the section divider share the existing gap.
+   Crossing 120 on blur must not move the dose shortcuts either. */
+.renal-space {
+  display: grid;
+  align-items: center;
+  line-height: 1.2;
+  min-height: max(2.4em, var(--s4) + var(--s3) + 1px);
+}
+.renal-space.joint { min-height: 3.6em }
+.renal-space:has([hidden])::before {
+  content: "";
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
 .renal-status { margin-right: var(--s1); font-weight: 700 }
 #inf-conflict:not(:empty), .parameter-message { color: var(--alert); font-size: var(--caption) }
 #inf-conflict:not(:empty) { margin-top: var(--s2) }
-.parameter-message:not(:empty) { padding-block: var(--s1) }
+/* Share the field's height with the label and its status. Keep the same
+   space when empty so a blur cannot move a shortcut under the pointer. */
+.cl:has(.parameter-message) { line-height: 1.2 }
+.parameter-message { display: block; line-height: 1.25 }
+.parameter-message:empty::before { content: ""; display: inline-block }
+.cl:has(.parameter-message:empty) { translate: 0 calc(.625 * var(--caption)) }
 .ld-toggle { padding-inline: 0; color: var(--accent) }
 .ld-toggle.open .ld-arrow { transform: rotate(90deg) }
 .track { position: relative; height: var(--control, 32px) }
@@ -89,6 +107,7 @@
   border: none;
   cursor: pointer;
 }
+.track input:focus-visible { outline-offset: -2px }
 .track input::-webkit-slider-thumb {
   appearance: none;
   width: var(--s4);

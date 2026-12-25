@@ -79,12 +79,14 @@ function setPressed(button, className, pressed) {
 }
 
 let messageField;
+function clearMessage() {
+  if (!messageField) return;
+  document.getElementById(messageField.id + '-message').textContent = '';
+  messageField.removeAttribute('aria-describedby');
+  messageField = null;
+}
+
 function renderState(state, editing) {
-  if (messageField) {
-    document.getElementById(messageField.id + '-message').textContent = '';
-    messageField.removeAttribute('aria-describedby');
-    messageField = null;
-  }
   if (displayedSimulation?.state.sel !== state.sel) configureDrug(state.sel);
 
   for (const id of parameters) {
@@ -135,7 +137,9 @@ function defaults(k) {
 }
 
 function configureDrug(k) {
+  clearMessage();
   const d = D[k];
+  document.querySelector('.renal-space').classList.toggle('joint', Boolean(d.avibactam));
   const micLabel = d.avibactam ? 'MIC da associação' : 'MIC';
   document.getElementById('mic-label').textContent = micLabel;
   for (const id of ['mic', 'mic-n']) document.getElementById(id).setAttribute('aria-label', micLabel + ' em mg/L');
@@ -223,6 +227,7 @@ const undoBtn = document.getElementById('btn-undo');
 function commit(next) {
   conflict.textContent = infusionConflict(next);
   if (conflict.textContent) {
+    clearMessage();
     renderState(confirmed);
     undoBtn.disabled = !undoStack.length;
     return;
@@ -244,6 +249,7 @@ function popUndo() {
   finishEditing();
   if (!undoStack.length) return;
   conflict.textContent = '';
+  clearMessage();
   confirmed = undoStack.pop();
   renderState(confirmed);
   if (!undoStack.length) {
@@ -348,12 +354,20 @@ export function initControls() {
     document.getElementById('mic-btns').append(mark);
   });
   initScales();
-  for (const field of document.querySelectorAll('input.ci')) {
-    const message = document.createElement('div');
+  const sidebar = document.getElementById('sidebar');
+  // A shortcut may cause blur before its click. Clear the previous notice at
+  // the start of the next interaction, not when rendering that same click.
+  sidebar.addEventListener('pointerdown', clearMessage);
+  sidebar.addEventListener('input', clearMessage, true);
+  sidebar.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' && event.key !== 'Shift') clearMessage();
+  }, true);
+  for (const field of sidebar.querySelectorAll('input.ci')) {
+    const message = document.createElement('span');
     message.id = field.id + '-message';
     message.className = 'parameter-message';
     message.setAttribute('role', 'status');
-    field.closest('.ch').after(message);
+    field.closest('.ch').querySelector('.cl').append(message);
   }
   finishEditing = bindParameterInputs({
     preview(id, value, field) {
@@ -374,7 +388,7 @@ export function initControls() {
       messageField = field;
       field.setAttribute('aria-describedby', message.id);
       message.textContent = text;
-      message.scrollIntoView?.({ block: 'nearest' });
+      if (document.activeElement === field) message.scrollIntoView?.({ block: 'nearest' });
     },
     cancel(field) {
       conflict.textContent = '';
@@ -426,7 +440,6 @@ export function initControls() {
   });
 
   // Mobile drawer
-  const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sb-overlay');
   const fabBtn = document.getElementById('fab-params');
 

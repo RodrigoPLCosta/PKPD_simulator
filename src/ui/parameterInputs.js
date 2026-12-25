@@ -36,14 +36,14 @@ export function bindParameterInputs({ preview, confirm, cancel, onMessage }) {
       if (!parsed) {
         const empty = field.value === '';
         cancel();
-        if (!empty) onMessage(field, 'Número inválido. Use vírgula ou ponto como separador decimal.');
+        if (!empty) onMessage(field, 'Número inválido.');
         return;
       }
       const { requested, value, min, max, step } = parsed;
       confirm(id, value);
       if (requested !== value) {
         const unit = field.nextElementSibling?.textContent || '';
-        const label = requested < min ? 'Limite mínimo' : requested > max ? 'Limite máximo' : 'Passo';
+        const label = requested < min ? 'Mínimo' : requested > max ? 'Máximo' : 'Passo';
         const amount = requested < min || requested > max ? value : step;
         onMessage(field, `${label} de ${String(amount).replace('.', ',')}${unit ? ' ' + unit : ''}.`);
       }

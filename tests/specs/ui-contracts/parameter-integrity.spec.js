@@ -176,3 +176,22 @@ it('groups a mouse drag when WebKit transfers focus to the slider ancestor', () 
   expect(el('dose-n').value).toBe('1000');
   expect(el('btn-undo')).toBeDisabled();
 });
+
+it('keeps a blur adjustment readable through the shortcut that caused it', async () => {
+  const user = userEvent.setup();
+  const weight = el('wt-n');
+  const mark = el('dose-btns').querySelector('[data-v="2000"]');
+  weight.focus();
+  input(weight, 300);
+  await user.click(mark);
+  expect(weight).toHaveValue('200');
+  expect(el('dose-n')).toHaveValue('2000');
+  expect(weight).toHaveAccessibleDescription(/máximo.*200 kg/i);
+  undo();
+  expect(weight).not.toHaveAttribute('aria-describedby');
+  expect(weight).toHaveValue('200');
+  expect(el('dose-n')).toHaveValue('1000');
+  undo();
+  expect(weight).toHaveValue('70');
+  expect(el('btn-undo')).toBeDisabled();
+});
