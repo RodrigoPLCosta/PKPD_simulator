@@ -1,5 +1,5 @@
 .st { font-size: var(--body); margin-bottom: var(--s2) }
-.panel-section:not([hidden]) + .panel-section {
+.panel-section:not([hidden], :has(.renal-space)) + .panel-section {
   border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
   margin-top: var(--s4);
   padding-top: var(--s3);
@@ -9,7 +9,7 @@
   align-items: center;
   gap: var(--s2);
 }
-.renal-body, .mgkg-badge, .cu { font-size: var(--caption) }
+.renal-space, .mgkg-badge, .cu { font-size: var(--caption) }
 #drug-selection-content {
   position: absolute;
   z-index: 2;
@@ -56,12 +56,43 @@
   font-weight: 600;
   color: var(--accent);
 }
-.ci::-webkit-inner-spin-button, .ci::-webkit-outer-spin-button { appearance: none; margin: 0 }
 .ci:hover, .ci:focus { background: color-mix(in srgb, var(--accent) 8%, transparent) }
 #mic-n { cursor: pointer }
-.mgkg-badge { display: block }
+/* The renal explanation and the section divider share the existing gap.
+   Crossing 120 on blur must not move the dose shortcuts either. */
+.renal-space {
+  display: grid;
+  align-items: center;
+  line-height: 1.2;
+  min-height: max(2.4em, var(--s4) + var(--s3) + 1px);
+}
+.renal-space.joint { min-height: 3.6em }
+.renal-space:has([hidden])::before {
+  content: "";
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
 .renal-status { margin-right: var(--s1); font-weight: 700 }
-#inf-conflict:not(:empty) { color: var(--alert); font-size: var(--caption); margin-top: var(--s2) }
+#inf-conflict:not(:empty), .parameter-message { color: var(--alert); font-size: var(--caption) }
+#inf-conflict:not(:empty) { margin-top: var(--s2) }
+/* Share the field's height with the label and its status. Keep the same
+   space when empty so a blur cannot move a shortcut under the pointer. */
+.cl:has(.parameter-message) { line-height: 1.2 }
+.parameter-message { display: block; line-height: 1.25 }
+.parameter-message:empty::before { content: ""; display: inline-block }
+.cl:has(.parameter-message:empty) { translate: 0 calc(.625 * var(--caption)) }
+/* Let the weight-based dose and the field message share their two lines.
+   A wrapping simulation limit must not push the shortcuts down on blur. */
+.cl:has(.mgkg-badge:not(:empty)) {
+  font-size: var(--caption);
+  line-height: 1.25;
+  min-height: calc(1.2 * var(--body) + 2lh);
+  align-content: center;
+  text-wrap: balance;
+  translate: none;
+}
+.dose-label { display: block; font-size: var(--body); line-height: 1.2 }
+.mgkg-badge:not(:empty) + .parameter-message:not(:empty) { display: inline-block }
+.mgkg-badge:not(:empty) + .parameter-message:empty::before { content: none }
 .ld-toggle { padding-inline: 0; color: var(--accent) }
 .ld-toggle.open .ld-arrow { transform: rotate(90deg) }
 .track { position: relative; height: var(--control, 32px) }
@@ -76,6 +107,7 @@
 }
 .track::after { width: var(--progress); background: var(--accent) }
 .track input {
+  touch-action: pan-y pinch-zoom;
   position: relative;
   z-index: 1;
   appearance: none;
@@ -87,6 +119,7 @@
   border: none;
   cursor: pointer;
 }
+.track input:focus-visible { outline-offset: -2px }
 .track input::-webkit-slider-thumb {
   appearance: none;
   width: var(--s4);
@@ -104,9 +137,16 @@
   border: 2px solid var(--paper);
   box-shadow: 0 0 0 1px var(--accent);
 }
-.marks { position: relative; margin-inline: var(--s2) }
-.marks button {
+#dose-btns { display: flex; gap: var(--s2); margin-top: var(--s1) }
+.dose-btn {
+  flex: 1;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.scale-marks { position: relative; margin-inline: var(--s2) }
+.scale-marks button {
   position: absolute;
+  display: block;
   transform: translateX(-50%);
   white-space: nowrap;
   padding-inline: var(--s1);
@@ -114,9 +154,22 @@
   min-height: calc(7 * var(--s1));
   font-size: var(--caption);
 }
-.marks button::before {
+/* Reserve the wider of the regular and selected labels. The other weight
+   contributes only to intrinsic width, never to height or the accessible name. */
+.scale-marks button::after {
+  content: attr(data-label);
+  display: block;
+  visibility: hidden;
+  overflow: hidden;
+  height: 0;
+  font-weight: 700;
+}
+.scale-marks button[aria-pressed=true]::after { font-weight: 500 }
+.scale-marks button::before {
   content: "";
   position: absolute;
+  /* The tick extends into another control's touch area. */
+  pointer-events: none;
   bottom: 100%;
   left: var(--tick);
   width: 1px;
@@ -128,7 +181,7 @@
   .sb button:not(.marks button), .drug-row button, .ci { min-height: 40px }
   .ci { font-size: var(--label) }
   .track { height: 38px }
-  .marks button { min-height: 32px }
+  .scale-marks button { min-height: 32px }
 }
 @media (forced-colors: active) {
   .track input { appearance: auto }

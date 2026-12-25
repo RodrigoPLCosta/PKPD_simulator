@@ -64,7 +64,7 @@ it('omits unbound liposomal indices, removes arbitrary bands and restores free s
 it('keeps AUC shading, interpretation and the primary card in sync when switching fractions or indices', async () => {
   const { chart } = await renderApp();
   select('levofloxacin');
-  expect(el('inf-n')).toHaveValue(90);
+  expect(el('inf-n')).toHaveValue('90');
   expect(el('mc-auc')).toHaveTextContent('fAUC₂₄/MIC');
   const last = label => series(chart,label).data.at(-1).y;
   expect(last('AUC24')).toBe(last('Livre'));
@@ -107,8 +107,8 @@ it('keeps loading and maintenance times independent and rejects overlaps before 
   const { chart } = await renderApp();
   select('vancomycin');
   document.querySelector('.sc-btn[data-drug="vancomycin"]').click();
-  expect(el('ldInf-n')).toHaveValue(240);
-  expect(el('inf-n')).toHaveValue(120);
+  expect(el('ldInf-n')).toHaveValue('240');
+  expect(el('inf-n')).toHaveValue('120');
   expect(chart._pkAnnotations.r.raw.auc24).toBeCloseTo(503.9452, 3);
   expect(el('info-alert')).not.toBeVisible();
   set('ldInf', 60);
@@ -116,14 +116,14 @@ it('keeps loading and maintenance times independent and rejects overlaps before 
   expect(el('info-alert')).not.toHaveTextContent('Manutenção');
   set('ldInf', 721);
   expect(el('inf-conflict')).toHaveTextContent('ataque ultrapassa');
-  expect(el('ldInf-n')).toHaveValue(60);
+  expect(el('ldInf-n')).toHaveValue('60');
   el('btn-undo').click();
-  expect(el('ldInf-n')).toHaveValue(240);
+  expect(el('ldInf-n')).toHaveValue('240');
   expect(el('info-alert')).not.toBeVisible();
   set('ldc', 2);
   set('ldi', 4);
   set('ldInf', 241);
-  expect(el('ldInf-n')).toHaveValue(240);
+  expect(el('ldInf-n')).toHaveValue('240');
   expect(el('inf-conflict')).toHaveTextContent('ataque ultrapassa');
 });
 
@@ -145,13 +145,13 @@ it('shows bounds on automatic doses and removes the message after undo', async (
   await renderApp();
   select('gentamicin');
   set('wt', 200);
-  expect(el('dose-n')).toHaveValue(700);
+  expect(el('dose-n')).toHaveValue('700');
   expect(el('mgkg-badge')).toHaveTextContent('limite de simulação');
   el('btn-undo').click();
   expect(el('mgkg-badge')).not.toHaveTextContent('limite');
   select('teicoplanin');
   set('wt', 30);
-  expect(el('dose-n')).toHaveValue(200);
+  expect(el('dose-n')).toHaveValue('200');
   expect(el('mgkg-badge')).toHaveTextContent('limite de simulação');
 });
 

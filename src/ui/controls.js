@@ -62,7 +62,10 @@ const scEl = document.getElementById('scenarios');
 const conflict = document.getElementById('inf-conflict');
 
 // Dose formatting
-function formatDose(mg) { return mg >= 1000 ? (mg / 1000) + 'g' : mg + 'mg'; }
+function formatDose(mg) {
+  const grams = mg >= 1000;
+  return String(grams ? mg / 1000 : mg).replace('.', ',') + (grams ? ' g' : ' mg');
+}
 function formatMgKgBadge(dose, wt) {
   const rate = dose / wt;
   // Preserve exact quarter-unit regimens such as 1.25 mg/kg.
@@ -78,13 +81,27 @@ function setPressed(button, className, pressed) {
   button.setAttribute('aria-pressed', String(pressed));
 }
 
+let messageField;
+function clearMessage() {
+  if (!messageField) return;
+  document.getElementById(messageField.id + '-message').textContent = '';
+  messageField.removeAttribute('aria-describedby');
+  messageField = null;
+}
+
 function renderState(state, editing) {
   if (displayedSimulation?.state.sel !== state.sel) configureDrug(state.sel);
 
   for (const id of parameters) {
     const field = document.getElementById(id + '-n');
     if (field !== editing) field.value = state[id];
-    document.getElementById(id).value = id === 'mic' ? sliderFromMic(state.mic) : state[id];
+    const range = document.getElementById(id);
+    range.value = id === 'mic' ? sliderFromMic(state.mic) : state[id];
+    if (id !== 'mic') {
+      field.setAttribute('aria-valuemin', range.min);
+      field.setAttribute('aria-valuemax', range.max);
+      field.setAttribute('aria-valuenow', state[id]);
+    }
   }
   setLoadingDoseVisibility(state.ldOpen);
   scEl.querySelectorAll('.sc-btn').forEach((b, index) => setPressed(b, 'active', index === state.scenario));
@@ -123,7 +140,9 @@ function defaults(k) {
 }
 
 function configureDrug(k) {
+  clearMessage();
   const d = D[k];
+  document.querySelector('.renal-space').classList.toggle('joint', Boolean(d.avibactam));
   const micLabel = d.avibactam ? 'MIC da associação' : 'MIC';
   document.getElementById('mic-label').textContent = micLabel;
   for (const id of ['mic', 'mic-n']) document.getElementById(id).setAttribute('aria-label', micLabel + ' em mg/L');
@@ -133,17 +152,12 @@ function configureDrug(k) {
   const weight = document.getElementById('wt');
   const rates = presets.map(s => s.p.doseMgKg).filter(Boolean);
   const loading = presets.map(s => s.p.ldMgKg ? s.p.ldMgKg * weight.max : s.p.ld || 0);
-  for (const id of ['dose', 'dose-n']) {
-    const field = document.getElementById(id);
-    field.min = Math.min(d.dMin || 50, ...rates.map(rate => rate * weight.min));
-    field.max = Math.max(d.dMax || 6000, ...rates.map(rate => rate * weight.max));
-    field.step = rates.length ? 0.25 : 1;
-  }
-  for (const id of ['ld', 'ld-n']) {
-    const field = document.getElementById(id);
-    field.max = Math.max(d.dMax || 6000, ...loading);
-    field.step = rates.length ? 0.25 : 1;
-  }
+  const dose = document.getElementById('dose');
+  dose.min = Math.min(d.dMin || 50, ...rates.map(rate => rate * weight.min));
+  dose.max = Math.max(d.dMax || 6000, ...rates.map(rate => rate * weight.max));
+  const attack = document.getElementById('ld');
+  attack.max = Math.max(d.dMax || 6000, ...loading);
+  dose.step = attack.step = rates.length ? 0.25 : 1;
   renderButtons('dose', (d.doses || []).map(v => ({ v, l: formatDose(v) })));
   renderButtons('int', (d.ints || [d.int]).map(v => ({ v, l: v + 'h' })));
   renderButtons('inf', d.infP || []);
@@ -216,6 +230,7 @@ const undoBtn = document.getElementById('btn-undo');
 function commit(next) {
   conflict.textContent = infusionConflict(next);
   if (conflict.textContent) {
+    clearMessage();
     renderState(confirmed);
     undoBtn.disabled = !undoStack.length;
     return;
@@ -237,6 +252,7 @@ function popUndo() {
   finishEditing();
   if (!undoStack.length) return;
   conflict.textContent = '';
+  clearMessage();
   confirmed = undoStack.pop();
   renderState(confirmed);
   if (!undoStack.length) {
@@ -341,6 +357,21 @@ export function initControls() {
     document.getElementById('mic-btns').append(mark);
   });
   initScales();
+  const sidebar = document.getElementById('sidebar');
+  // A shortcut may cause blur before its click. Clear the previous notice at
+  // the start of the next interaction, not when rendering that same click.
+  sidebar.addEventListener('pointerdown', clearMessage);
+  sidebar.addEventListener('input', clearMessage, true);
+  sidebar.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' && event.key !== 'Shift') clearMessage();
+  }, true);
+  for (const field of sidebar.querySelectorAll('input.ci')) {
+    const message = document.createElement('span');
+    message.id = field.id + '-message';
+    message.className = 'parameter-message';
+    message.setAttribute('role', 'status');
+    field.closest('.ch').querySelector('.cl').append(message);
+  }
   finishEditing = bindParameterInputs({
     preview(id, value, field) {
       const next = editParameter(confirmed, D[confirmed.sel], id, value);
@@ -354,10 +385,13 @@ export function initControls() {
       renderState(next, field);
     },
     confirm: confirmParameter,
-    onLimit(field, value) {
-      if (!conflict.textContent) {
-        conflict.textContent = `Limite ou passo da simulação aplicado. ${field.getAttribute('aria-label')} · ${value}.`;
-      }
+    onMessage(field, text) {
+      if (conflict.textContent) return;
+      const message = document.getElementById(field.id + '-message');
+      messageField = field;
+      field.setAttribute('aria-describedby', message.id);
+      message.textContent = text;
+      if (document.activeElement === field) message.scrollIntoView?.({ block: 'nearest' });
     },
     cancel(field) {
       conflict.textContent = '';
@@ -409,7 +443,6 @@ export function initControls() {
   });
 
   // Mobile drawer
-  const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sb-overlay');
   const fabBtn = document.getElementById('fab-params');
 
@@ -433,10 +466,13 @@ export function initControls() {
   fabBtn.addEventListener('click', () => setDrawer(!sidebar.classList.contains('drawer-open')));
   overlay.addEventListener('click', closeDrawer);
 
-  let touchStartY = 0;
-  sidebar.addEventListener('touchstart', function (e) { touchStartY = e.touches[0].clientY; }, { passive: true });
+  let touchStartY;
+  sidebar.addEventListener('touchstart', function (e) {
+    touchStartY = e.touches.length === 1 && !e.target.closest('input, select, button, .track')
+      ? e.touches[0].clientY : null;
+  }, { passive: true });
   sidebar.addEventListener('touchmove', function (e) {
-    if (e.touches[0].clientY - touchStartY > 60 && sidebar.scrollTop <= 0) closeDrawer();
+    if (touchStartY != null && e.touches[0].clientY - touchStartY > 60 && sidebar.scrollTop <= 0) closeDrawer();
   }, { passive: true });
 
   document.addEventListener('keydown', function (e) {

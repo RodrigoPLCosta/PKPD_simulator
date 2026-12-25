@@ -44,15 +44,15 @@
   <div class="panel-section">
     <h2 class="sr-only">Paciente</h2>
     <div class="cr">
-      <div class="ch"><span class="cl">Peso</span><input class="ci" type="number" id="wt-n" aria-label="Peso em kg" min="30" max="200" step="1" value="70"><span class="cu">kg</span></div>
+      <div class="ch"><span class="cl">Peso</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="wt-n" aria-label="Peso em kg" value="70"><span class="cu">kg</span></div>
       <input type="range" min="30" max="200" step="1" value="70" id="wt" aria-label="Peso em kg">
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl">Função renal simulada</span><input class="ci" type="number" aria-label="Função renal simulada em mL/min, referência de 120" id="gfr-n" min="5" max="250" step="1" value="120"><span class="cu">mL/min</span></div>
+      <div class="ch"><span class="cl">Função renal simulada</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" aria-label="Função renal simulada em mL/min, referência de 120" id="gfr-n" value="120"><span class="cu">mL/min</span></div>
       <input type="range" min="5" max="250" step="1" value="120" id="gfr" aria-label="Função renal simulada em mL/min">
     </div>
-    <div class="renal-pill" id="renal-pill">
-      <div class="renal-body">
+    <div class="renal-space">
+      <div class="renal-body" id="renal-pill">
         <span class="renal-status" id="gfr-b"></span>
         <span class="renal-desc" id="renal-rec"></span>
       </div>
@@ -61,19 +61,26 @@
   <div class="panel-section">
     <h2 class="sr-only">Dosagem</h2>
     <div class="cr">
-      <div class="ch"><span class="cl">Dose de manutenção <span class="mgkg-badge" id="mgkg-badge"></span></span><input class="ci" type="number" id="dose-n" aria-label="Dose de manutenção em mg" min="50" max="6000" step="50" value="1000"><span class="cu">mg</span></div>
+      <div class="ch">
+        <span class="cl">
+          <span class="dose-label">Dose de manutenção</span>
+          <span class="mgkg-badge" id="mgkg-badge"></span>
+        </span>
+        <input class="ci" type="text" inputmode="decimal" role="spinbutton" id="dose-n" aria-label="Dose de manutenção em mg" value="1000">
+        <span class="cu">mg</span>
+      </div>
       <input type="range" min="100" max="6000" step="50" value="1000" id="dose" aria-label="Dose de manutenção em mg">
       <div class="marks" id="dose-btns"></div>
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl">Intervalo</span><input class="ci" type="number" id="int-n" aria-label="Intervalo em horas" min="4" max="48" step="1" value="8"><span class="cu">h</span></div>
+      <div class="ch"><span class="cl">Intervalo</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="int-n" aria-label="Intervalo em horas" value="8"><span class="cu">h</span></div>
       <input type="range" min="4" max="48" step="1" value="8" id="int" aria-label="Intervalo em horas" style="display:none">
-      <div class="marks" id="int-btns"></div>
+      <div class="marks scale-marks" id="int-btns"></div>
     </div>
     <div class="cr">
-      <div class="ch"><span class="cl">Infusão</span><input class="ci" type="number" id="inf-n" aria-label="Infusão em minutos" min="1" max="2880" step="1" value="30"><span class="cu">min</span></div>
+      <div class="ch"><span class="cl">Infusão</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="inf-n" aria-label="Infusão em minutos" value="30"><span class="cu">min</span></div>
       <input type="range" min="1" max="2880" step="1" value="30" id="inf" aria-label="Infusão em minutos" style="display:none">
-      <div class="marks" id="inf-btns"></div>
+      <div class="marks scale-marks" id="inf-btns"></div>
     </div>
     <div id="inf-conflict" role="status"></div>
     <div class="ld-section">
@@ -83,19 +90,19 @@
       </button>
       <div class="ld-content" id="ld-content" style="display:none">
         <div class="cr">
-          <div class="ch"><span class="cl">Dose</span><input class="ci" type="number" id="ld-n" aria-label="Dose de ataque em mg" min="0" max="6000" step="50" value="0"><span class="cu">mg</span></div>
+          <div class="ch"><span class="cl">Dose</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="ld-n" aria-label="Dose de ataque em mg" value="0"><span class="cu">mg</span></div>
           <input type="range" min="0" max="6000" step="50" value="0" id="ld" aria-label="Dose de ataque em mg">
         </div>
         <div class="cr">
-          <div class="ch"><span class="cl">Infusão</span><input class="ci" type="number" id="ldInf-n" aria-label="Infusão do ataque em minutos" min="1" max="2880" step="1" value="30"><span class="cu">min</span></div>
+          <div class="ch"><span class="cl">Infusão</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="ldInf-n" aria-label="Infusão do ataque em minutos" value="30"><span class="cu">min</span></div>
           <input type="range" min="1" max="2880" step="1" value="30" id="ldInf" aria-label="Infusão do ataque em minutos">
         </div>
         <div class="cr">
-          <div class="ch"><span class="cl">Número de doses</span><input class="ci" type="number" id="ldc-n" aria-label="Número de doses de ataque" min="0" max="10" step="1" value="0"></div>
+          <div class="ch"><span class="cl">Número de doses</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="ldc-n" aria-label="Número de doses de ataque" value="0"></div>
           <input type="range" min="0" max="10" step="1" value="0" id="ldc" aria-label="Número de doses de ataque">
         </div>
         <div class="cr">
-          <div class="ch"><span class="cl">Intervalo</span><input class="ci" type="number" id="ldi-n" aria-label="Intervalo de ataque em horas" min="4" max="24" step="1" value="12"><span class="cu">h</span></div>
+          <div class="ch"><span class="cl">Intervalo</span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="ldi-n" aria-label="Intervalo de ataque em horas" value="12"><span class="cu">h</span></div>
           <input type="range" min="4" max="24" step="1" value="12" id="ldi" aria-label="Intervalo de ataque em horas">
         </div>
       </div>
@@ -109,7 +116,7 @@
         <span class="cu">mg/L</span>
       </div>
       <input type="range" min="0" max="12" step="1" value="5" id="mic" aria-label="MIC em mg/L">
-      <div class="marks" id="mic-btns"></div>
+      <div class="marks scale-marks" id="mic-btns"></div>
     </div>
   </div>
 </aside>

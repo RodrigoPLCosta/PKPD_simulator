@@ -21,7 +21,7 @@
     "dMin": 100,
     "dMax": 700,
     "ints": [24],
-    "doses": [175, 250, 350, 500],
+    "doses": [250, 350, 500],
     "infP": [{"l": "2h", "v": 120}, {"l": "1h", "v": 60}],
     "mgkg": 5,
     "std": "Exemplo lipossomal de 5 mg/kg a cada 24 h, em 2 h",
