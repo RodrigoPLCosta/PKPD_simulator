@@ -140,6 +140,7 @@
 .marks { position: relative; margin-inline: var(--s2) }
 .marks button {
   position: absolute;
+  display: block;
   transform: translateX(-50%);
   white-space: nowrap;
   padding-inline: var(--s1);
@@ -147,6 +148,17 @@
   min-height: calc(7 * var(--s1));
   font-size: var(--caption);
 }
+/* Reserve the wider of the regular and selected labels. The other weight
+   contributes only to intrinsic width, never to height or the accessible name. */
+.marks button::after {
+  content: attr(data-label);
+  display: block;
+  visibility: hidden;
+  overflow: hidden;
+  height: 0;
+  font-weight: 700;
+}
+.marks button[aria-pressed=true]::after { font-weight: 500 }
 .marks button::before {
   content: "";
   position: absolute;

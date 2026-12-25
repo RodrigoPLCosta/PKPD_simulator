@@ -15,7 +15,8 @@ async function pressShortcut(page, mark, mobile, fraction = 0.5) {
       document.addEventListener(type, event => {
         const hit = document.elementFromPoint(x, y) === button;
         const delivered = type === 'focusout' || event.target === button;
-        window.targets.push([type, hit && delivered, button.getBoundingClientRect().y]);
+        const { x: left, y: top, width, height } = button.getBoundingClientRect();
+        window.targets.push([type, hit && delivered, { x: left, y: top, width, height }]);
       }, { once: true });
     }
   }, { x, y });
@@ -23,12 +24,11 @@ async function pressShortcut(page, mark, mobile, fraction = 0.5) {
   else await page.mouse.click(x, y);
   const targets = await page.evaluate(() => window.targets);
   assert.equal(targets.length, 5, JSON.stringify(targets));
-  assert.ok(targets.every(([, hit, top]) => hit && top === box.y), JSON.stringify(targets));
-  // The selected label is bold and can grow symmetrically.
-  const after = await mark.boundingBox();
-  assert.equal(after.x + after.width / 2, box.x + box.width / 2);
-  assert.equal(after.y, box.y);
-  assert.equal(after.height, box.height);
+  for (const [type, hit, rect] of targets) {
+    assert.ok(hit, JSON.stringify(targets));
+    assert.deepEqual(rect, box, type);
+  }
+  assert.deepEqual(await mark.boundingBox(), box);
 }
 
 test('showing and clearing a field message keeps the original shortcut under the pointer', async t => {
@@ -105,6 +105,48 @@ test('a weight-based dose limit keeps the entire shortcut in place', async t => 
       await page.tap('#btn-undo');
       assert.equal(await page.inputValue('#wt-n'), reverse ? '200' : '70');
       assert.equal(await page.inputValue('#dose-n'), initial);
+    });
+  }
+});
+
+test('changing the selected dose cannot reflow shortcuts during a tap', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const cases = [
+    // A change in the number of dose rows also moves the following interval.
+    [355, 740, '80.1', 'int', '12', '480'],
+    [355, 568, '300', 'dose', '420', '800'],
+    [320, 568, '70.1', 'dose', '800', '420', true]
+  ];
+  for (const [width, height, weight, group, value, automatic, reverse] of cases) {
+    await t.test(`${width}px · ${weight} kg → ${group} ${value}`, async t => {
+      const page = await browser.newPage({
+        viewport: { width, height }, isMobile: true, hasTouch: true, locale: 'pt-BR'
+      });
+      t.after(() => page.close());
+      await page.goto(process.argv[2]);
+      await page.tap('#btn-select-drug');
+      await page.tap('.db[data-k="teicoplanin"]');
+      await page.tap('#fab-params');
+      if (reverse) {
+        await page.fill('#wt-n', '200');
+        await page.press('#wt-n', 'Enter');
+      }
+      const geometry = () => page.locator('#dose-btns button, #int-btns button').evaluateAll(buttons =>
+        buttons.map(button => button.getBoundingClientRect().toJSON()));
+      const before = await geometry();
+      await page.fill('#wt-n', weight);
+      const mark = page.locator(`#${group}-btns [data-v="${value}"]`);
+      await pressShortcut(page, mark, true);
+      assert.deepEqual(await geometry(), before);
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.inputValue('#' + group + '-n'), value);
+      await page.tap('#fab-params');
+      await page.tap('#btn-undo');
+      assert.equal(await page.inputValue('#dose-n'), automatic);
+      assert.equal(await page.inputValue('#int-n'), '24');
+      await page.tap('#btn-undo');
+      assert.equal(await page.inputValue('#wt-n'), reverse ? '200' : '70');
     });
   }
 });

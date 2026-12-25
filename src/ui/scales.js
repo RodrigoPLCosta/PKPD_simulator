@@ -120,7 +120,12 @@ export function refreshScales() {
     }
     input.parentElement.style.setProperty('--progress', 'calc(' + ratio * 100 + '% + ' + (1 - ratio * 2) + ' * var(--s2))');
     if (group) {
-      for (const mark of scale.marks) mark.ratio = fraction(mark.value);
+      for (const mark of scale.marks) {
+        mark.ratio = fraction(mark.value);
+        // Measure the current label in both weights before assigning rows.
+        const { button } = mark;
+        if (button.dataset.label !== button.textContent) button.dataset.label = button.textContent;
+      }
       positionMarks(scale);
     }
   }
