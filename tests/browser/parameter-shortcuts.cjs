@@ -1,6 +1,7 @@
-// With Playwright and Chromium installed, run against the local Vite preview:
+// Run against the local Vite preview with Playwright. Append webkit to use that engine.
 // node tests/browser/parameter-shortcuts.cjs http://127.0.0.1:4173/PKPD_simulator/
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
+const engine = process.argv[3] === 'webkit' ? webkit : chromium;
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -32,7 +33,7 @@ async function pressShortcut(page, mark, mobile, fraction = 0.5) {
 }
 
 test('showing and clearing a field message keeps the original shortcut under the pointer', async t => {
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   t.after(() => browser.close());
   for (const mobile of [false, true]) {
     const viewport = mobile ? { width: 375, height: 667 } : { width: 1280, height: 600 };
@@ -66,7 +67,7 @@ test('showing and clearing a field message keeps the original shortcut under the
 });
 
 test('a weight-based dose limit keeps the entire shortcut in place', async t => {
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({
     viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'pt-BR'
@@ -110,7 +111,7 @@ test('a weight-based dose limit keeps the entire shortcut in place', async t => 
 });
 
 test('changing the selected dose cannot reflow shortcuts during a tap', async t => {
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   t.after(() => browser.close());
   const cases = [
     // A change in the number of dose rows also moves the following interval.
@@ -148,5 +149,65 @@ test('changing the selected dose cannot reflow shortcuts during a tap', async t 
       await page.tap('#btn-undo');
       assert.equal(await page.inputValue('#wt-n'), reverse ? '200' : '70');
     });
+  }
+});
+
+test('a pending interval must not change the infusion target before native activation', async t => {
+  const browser = await engine.launch();
+  t.after(() => browser.close());
+  for (const mobile of [false, true]) {
+    const viewport = mobile ? { width: 375, height: 844 } : { width: 1280, height: 800 };
+    const page = await browser.newPage({ viewport, isMobile: mobile, hasTouch: mobile, locale: 'pt-BR' });
+    const interval = page.locator('#int-n');
+    const cases = [
+      ['8', '50', '180'], ['8', '47.5', '180'], ['48', '8.1', '180'],
+      ['12', '8.1', 'ci'], ['8', '6,1', 'ci']
+    ];
+    for (const [from, text, target] of cases) {
+      await t.test(`${viewport.width}px · ${from} → ${text} h, infusion ${target}`, async () => {
+        const mark = page.locator(`#inf-btns [data-v="${target}"]`);
+        const results = [];
+        for (const enter of [false, true]) {
+          await page.goto(process.argv[2]);
+          if (mobile) await page.tap('#fab-params');
+          await interval.fill(from);
+          await interval.press('Enter');
+          await interval.fill(text);
+          if (enter) await interval.press('Enter');
+          const box = await mark.boundingBox();
+          const x = Math.round(box.x + (from === '12' ? 1 : box.width / 2));
+          const y = Math.round(box.y + box.height / 2);
+          if (mobile) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+          assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+          results.push({
+            interval: await interval.inputValue(), minutes: await page.inputValue('#inf-n'),
+            position: await mark.boundingBox(), peak: await page.innerText('#m-cmax')
+          });
+          if (mobile) await page.tap('#fab-params');
+          await page.click('#btn-undo');
+          assert.equal(await page.inputValue('#inf-n'), '30');
+          assert.equal(await interval.inputValue(), results.at(-1).interval);
+          await page.click('#btn-undo');
+          assert.equal(await interval.inputValue(), from);
+        }
+        assert.deepEqual(results[0], results[1]);
+      });
+    }
+    if (!mobile) await t.test('dragging off the shortcut cancels activation', async () => {
+      await page.goto(process.argv[2]);
+      await interval.fill('50');
+      const box = await page.locator('#inf-btns [data-v="180"]').boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      assert.equal(await page.inputValue('#inf-n'), '30');
+      await page.mouse.move(box.x, box.y - 60, { steps: 5 });
+      await page.mouse.up();
+      assert.equal(await page.inputValue('#inf-n'), '30');
+      await page.keyboard.press('Escape');
+      assert.equal(await interval.inputValue(), '8');
+      assert.equal(await page.isDisabled('#btn-undo'), true);
+    });
+    await page.close();
   }
 });

@@ -90,6 +90,18 @@ export function bindParameterInputs({ preview, confirm, cancel, onMessage }) {
   }, true);
   window.addEventListener('blur', abortPointer);
 
+  // Blur can move a shortcut or replace its label before mouseup. Keep the
+  // draft focused until the browser actually activates the button. Moving
+  // focus on click commits the field before the shortcut's own handler runs.
+  for (const group of document.querySelectorAll('.marks')) {
+    group.addEventListener('mousedown', event => {
+      if (event.button === 0 && draft?.field && event.target.closest('button')) event.preventDefault();
+    });
+    group.addEventListener('click', event => {
+      if (draft?.field) event.target.closest('button')?.focus({ preventScroll: true });
+    }, true);
+  }
+
   for (const id of parameters) {
     const range = document.getElementById(id);
     const slider = document.getElementById(id + '-scale') || range;
