@@ -161,3 +161,24 @@ it('refreshes time scales and steps back without newer Array methods', () => {
   checkPair('int', 8);
   expect(el('int-scale')).toHaveAttribute('aria-valuetext', '8 h');
 });
+
+it.each([
+  ['gentamicin', 490], ['amikacin', 1400], ['teicoplanin', 420],
+  ['vancomycin', 1050], ['polymyxinB', 87.5]
+])('keeps %s doses outside the shortcuts exact and unselected', (key, dose) => {
+  drug(key);
+  const selected = () => el('dose-btns').querySelector('[aria-pressed="true"]');
+  checkPair('dose', dose);
+  expect(selected()).toBeNull();
+  const button = el('dose-btns').firstElementChild;
+  button.click();
+  expect(selected()).toBe(button);
+  input('dose-n', String(dose).replace('.', ','));
+  checkPair('dose', dose);
+  expect(selected()).toBeNull();
+  el('btn-undo').click();
+  expect(selected()).toBe(button);
+  el('btn-undo').click();
+  checkPair('dose', dose);
+  expect(selected()).toBeNull();
+});

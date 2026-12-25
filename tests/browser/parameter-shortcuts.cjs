@@ -75,7 +75,7 @@ test('a weight-based dose limit keeps the entire shortcut in place', async t => 
   const cases = [
     // Include the upper strip missed on blur and the opposite edge when the limit clears.
     ['gentamicin', '320', 0.22], ['gentamicin', '320', 0.5], ['gentamicin', '320', 0.94, true],
-    // The decorative ticks extend toward the range and neighboring buttons.
+    // Keep edge taps working next to the range and the following control.
     ['amikacin', '1000', 0.05], ['teicoplanin', '400', 0.94, true]
   ];
   for (const [drug, dose, fraction, reverse] of cases) {
@@ -116,7 +116,7 @@ test('changing the selected dose cannot reflow shortcuts during a tap', async t 
   const cases = [
     // A change in the number of dose rows also moves the following interval.
     [355, 740, '80.1', 'int', '12', '480'],
-    [355, 568, '300', 'dose', '420', '800'],
+    [355, 568, '300', 'dose', '600', '800'],
     [320, 568, '70.1', 'dose', '800', '420', true]
   ];
   for (const [width, height, weight, group, value, automatic, reverse] of cases) {
@@ -209,5 +209,49 @@ test('a pending interval must not change the infusion target before native activ
       assert.equal(await page.isDisabled('#btn-undo'), true);
     });
     await page.close();
+  }
+});
+
+test('maintenance shortcuts form one evenly spaced row for every drug', async t => {
+  const browser = await engine.launch();
+  t.after(() => browser.close());
+  for (const [width, height] of [[320, 568], [375, 667], [1280, 720]]) {
+    await t.test(`${width}px`, async t => {
+      const mobile = width < 768;
+      const page = await browser.newPage({
+        viewport: { width, height }, isMobile: mobile, hasTouch: mobile, locale: 'pt-BR'
+      });
+      t.after(() => page.close());
+      await page.goto(process.argv[2]);
+      const keys = await page.locator('.db').evaluateAll(buttons => buttons.map(b => b.dataset.k));
+      assert.equal(keys.length, 22);
+      for (const key of keys) {
+        await page.click('#btn-select-drug');
+        await page.click(`.db[data-k="${key}"]`);
+        if (mobile) await page.tap('#fab-params');
+        const dose = await page.inputValue('#dose-n');
+        const buttons = await page.locator('#dose-btns button').evaluateAll(items => items.map(b => {
+          const { x, y, width } = b.getBoundingClientRect();
+          return { x, y, width, value: b.dataset.v, text: b.innerText, selected: b.ariaPressed,
+            clipped: b.scrollWidth > b.clientWidth, tick: getComputedStyle(b, '::before').content };
+        }));
+        assert.ok(buttons.length && buttons.length <= 3, key);
+        for (const [i, b] of buttons.entries()) {
+          const mg = Number(b.value);
+          assert.equal(b.text, mg >= 1000 ? String(mg / 1000).replace('.', ',') + ' g' : mg + ' mg', key);
+          assert.equal(b.selected, String(dose === b.value), key);
+          assert.equal(b.tick, 'none', key);
+          assert.ok(!b.clipped && b.x >= 0 && b.x + b.width <= width, key);
+          assert.equal(b.y, buttons[0].y, key);
+          assert.ok(Math.abs(b.width - buttons[0].width) < 1, key);
+          if (i) {
+            const previous = buttons[i - 1];
+            assert.ok(mg > Number(previous.value) && b.x >= previous.x + previous.width, key);
+          }
+        }
+        if (buttons.length === 3) assert.ok(Math.abs(buttons[2].x - 2 * buttons[1].x + buttons[0].x) < 1, key);
+        if (mobile) await page.tap('#fab-params');
+      }
+    });
   }
 });

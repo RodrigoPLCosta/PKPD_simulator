@@ -78,7 +78,7 @@ function positionMarks({ group, marks }) {
 let scales = [];
 export function initScales() {
   scales = Array.from(document.querySelectorAll('.cr > input[type=range]'), input => {
-    const group = document.getElementById(input.id + '-btns');
+    const group = input.parentElement.querySelector('.scale-marks');
     const scale = { input, group, marks: [] };
     if (input.id === 'int' || input.id === 'inf') scale.slider = createTimeSlider(scale);
     const track = document.createElement('div');

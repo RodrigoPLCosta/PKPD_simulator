@@ -110,13 +110,20 @@ it('keeps the clear button in the toolbar layout while comparison is unavailable
   expect(clear).toBeVisible();
 });
 
-it('positions marks synchronously when the hidden drawer gains a width', async () => {
+it('positions only proportional marks when the hidden drawer gains a width', async () => {
   await renderApp({ width: 390 });
-  const group = byId('dose-btns');
-  Object.defineProperty(group, 'clientWidth', {
-    get: () => byId('sidebar').classList.contains('drawer-open') ? 320 : 0
-  });
+  const groups = ['dose', 'int', 'inf', 'mic'].map(id => byId(id + '-btns'));
+  for (const group of groups) {
+    Object.defineProperty(group, 'clientWidth', {
+      get: () => byId('sidebar').classList.contains('drawer-open') ? 320 : 0
+    });
+  }
   byId('fab-params').click();
-  expect(parseFloat(group.style.height)).toBeGreaterThan(0);
-  expect(parseFloat(group.lastElementChild.style.left)).toBeGreaterThan(0);
+  const [dose, ...scales] = groups;
+  expect(dose.style.height).toBe('');
+  for (const button of dose.children) expect(button.style.left).toBe('');
+  for (const group of scales) {
+    expect(parseFloat(group.style.height)).toBeGreaterThan(0);
+    expect(parseFloat(group.lastElementChild.style.left)).toBeGreaterThan(0);
+  }
 });

@@ -62,7 +62,10 @@ const scEl = document.getElementById('scenarios');
 const conflict = document.getElementById('inf-conflict');
 
 // Dose formatting
-function formatDose(mg) { return mg >= 1000 ? (mg / 1000) + 'g' : mg + 'mg'; }
+function formatDose(mg) {
+  const grams = mg >= 1000;
+  return String(grams ? mg / 1000 : mg).replace('.', ',') + (grams ? ' g' : ' mg');
+}
 function formatMgKgBadge(dose, wt) {
   const rate = dose / wt;
   // Preserve exact quarter-unit regimens such as 1.25 mg/kg.
