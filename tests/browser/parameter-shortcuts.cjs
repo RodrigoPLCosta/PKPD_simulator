@@ -4,6 +4,33 @@ const { chromium } = require('playwright');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+// A successful click can remove the limit text and mask a shift on blur.
+// Check the original contact point and the button throughout the gesture.
+async function pressShortcut(page, mark, mobile, fraction = 0.5) {
+  const box = await mark.boundingBox();
+  const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height * fraction);
+  await mark.evaluate((button, { x, y }) => {
+    window.targets = [];
+    for (const type of ['pointerdown', 'mousedown', 'focusout', 'mouseup', 'click']) {
+      document.addEventListener(type, event => {
+        const hit = document.elementFromPoint(x, y) === button;
+        const delivered = type === 'focusout' || event.target === button;
+        window.targets.push([type, hit && delivered, button.getBoundingClientRect().y]);
+      }, { once: true });
+    }
+  }, { x, y });
+  if (mobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  const targets = await page.evaluate(() => window.targets);
+  assert.equal(targets.length, 5, JSON.stringify(targets));
+  assert.ok(targets.every(([, hit, top]) => hit && top === box.y), JSON.stringify(targets));
+  // The selected label is bold and can grow symmetrically.
+  const after = await mark.boundingBox();
+  assert.equal(after.x + after.width / 2, box.x + box.width / 2);
+  assert.equal(after.y, box.y);
+  assert.equal(after.height, box.height);
+}
+
 test('showing and clearing a field message keeps the original shortcut under the pointer', async t => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -22,23 +49,7 @@ test('showing and clearing a field message keeps the original shortcut under the
         await field.fill(text);
         if (enter) await field.press('Enter');
         const mark = page.locator('#dose-btns [data-v="2000"]');
-        const box = await mark.boundingBox();
-        const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
-        // Use the original coordinates throughout the gesture, including blur.
-        await mark.evaluate((button, { x, y }) => {
-          window.targets = [];
-          for (const type of ['mousedown', 'focusout', 'mouseup', 'click']) {
-            document.addEventListener(type, () => {
-              window.targets.push([type, document.elementFromPoint(x, y) === button]);
-            }, { once: true });
-          }
-        }, { x, y });
-        if (mobile) await page.touchscreen.tap(x, y);
-        else await page.mouse.click(x, y);
-        const targets = await page.evaluate(() => window.targets);
-        assert.equal(targets.length, 4);
-        assert.ok(targets.every(([, hit]) => hit), JSON.stringify(targets));
-        assert.deepEqual(await mark.boundingBox(), box);
+        await pressShortcut(page, mark, mobile);
         assert.equal(await page.inputValue('#dose-n'), '2000');
         const notice = await field.getAttribute('aria-describedby');
         if (enter || text === '83') assert.equal(notice, null);
@@ -51,5 +62,49 @@ test('showing and clearing a field message keeps the original shortcut under the
       });
     }
     await page.close();
+  }
+});
+
+test('a weight-based dose limit keeps the entire shortcut in place', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'pt-BR'
+  });
+  const cases = [
+    // Include the upper strip missed on blur and the opposite edge when the limit clears.
+    ['gentamicin', '320', 0.22], ['gentamicin', '320', 0.5], ['gentamicin', '320', 0.94, true],
+    // The decorative ticks extend toward the range and neighboring buttons.
+    ['amikacin', '1000', 0.05], ['teicoplanin', '400', 0.94, true]
+  ];
+  for (const [drug, dose, fraction, reverse] of cases) {
+    await t.test(`${drug} · ${dose} mg at ${fraction * 100}% of the button height`, async () => {
+      await page.goto(process.argv[2]);
+      await page.tap('#btn-select-drug');
+      await page.tap(`.db[data-k="${drug}"]`);
+      await page.tap('#fab-params');
+      if (reverse) {
+        await page.fill('#wt-n', '200');
+        await page.press('#wt-n', 'Enter');
+      }
+      const initial = await page.inputValue('#dose-n');
+      await page.fill('#wt-n', reverse ? '29' : '300');
+      await pressShortcut(page, page.locator(`#dose-btns [data-v="${dose}"]`), true, fraction);
+      assert.equal(await page.inputValue('#wt-n'), reverse ? '30' : '200');
+      assert.equal(await page.inputValue('#dose-n'), dose);
+      if (drug === 'gentamicin' && !reverse) {
+        assert.equal(await page.innerText('#mgkg-badge'), '1.6 mg/kg');
+        assert.equal(await page.innerText('#m-cmax'), '6 mg/L');
+      }
+      await page.tap('#fab-params');
+      await page.tap('#btn-undo');
+      if (drug === 'gentamicin') {
+        assert.equal(await page.inputValue('#dose-n'), reverse ? '210' : '700');
+        assert.equal(await page.textContent('#mgkg-badge'), reverse ? '7 mg/kg' : '3.5 mg/kg · limite de simulação');
+      }
+      await page.tap('#btn-undo');
+      assert.equal(await page.inputValue('#wt-n'), reverse ? '200' : '70');
+      assert.equal(await page.inputValue('#dose-n'), initial);
+    });
   }
 });

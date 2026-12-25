@@ -61,7 +61,14 @@
   <div class="panel-section">
     <h2 class="sr-only">Dosagem</h2>
     <div class="cr">
-      <div class="ch"><span class="cl">Dose de manutenção <span class="mgkg-badge" id="mgkg-badge"></span></span><input class="ci" type="text" inputmode="decimal" role="spinbutton" id="dose-n" aria-label="Dose de manutenção em mg" value="1000"><span class="cu">mg</span></div>
+      <div class="ch">
+        <span class="cl">
+          <span class="dose-label">Dose de manutenção</span>
+          <span class="mgkg-badge" id="mgkg-badge"></span>
+        </span>
+        <input class="ci" type="text" inputmode="decimal" role="spinbutton" id="dose-n" aria-label="Dose de manutenção em mg" value="1000">
+        <span class="cu">mg</span>
+      </div>
       <input type="range" min="100" max="6000" step="50" value="1000" id="dose" aria-label="Dose de manutenção em mg">
       <div class="marks" id="dose-btns"></div>
     </div>

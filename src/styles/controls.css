@@ -58,7 +58,6 @@
 }
 .ci:hover, .ci:focus { background: color-mix(in srgb, var(--accent) 8%, transparent) }
 #mic-n { cursor: pointer }
-.mgkg-badge { display: block }
 /* The renal explanation and the section divider share the existing gap.
    Crossing 120 on blur must not move the dose shortcuts either. */
 .renal-space {
@@ -81,6 +80,19 @@
 .parameter-message { display: block; line-height: 1.25 }
 .parameter-message:empty::before { content: ""; display: inline-block }
 .cl:has(.parameter-message:empty) { translate: 0 calc(.625 * var(--caption)) }
+/* Let the weight-based dose and the field message share their two lines.
+   A wrapping simulation limit must not push the shortcuts down on blur. */
+.cl:has(.mgkg-badge:not(:empty)) {
+  font-size: var(--caption);
+  line-height: 1.25;
+  min-height: calc(1.2 * var(--body) + 2lh);
+  align-content: center;
+  text-wrap: balance;
+  translate: none;
+}
+.dose-label { display: block; font-size: var(--body); line-height: 1.2 }
+.mgkg-badge:not(:empty) + .parameter-message:not(:empty) { display: inline-block }
+.mgkg-badge:not(:empty) + .parameter-message:empty::before { content: none }
 .ld-toggle { padding-inline: 0; color: var(--accent) }
 .ld-toggle.open .ld-arrow { transform: rotate(90deg) }
 .track { position: relative; height: var(--control, 32px) }
@@ -138,6 +150,8 @@
 .marks button::before {
   content: "";
   position: absolute;
+  /* The tick extends into another control's touch area. */
+  pointer-events: none;
   bottom: 100%;
   left: var(--tick);
   width: 1px;
