@@ -99,6 +99,13 @@ export const pkLabelPlugin = {
   beforeUpdate(chart) {
     chart.captionSize = parseFloat(getComputedStyle(document.querySelector('.clg')).fontSize) || 12;
   },
+  afterUpdate(chart, { mode }) {
+    // Keyboard readings have no pointer event to replay after a resize.
+    const slider = document.activeElement;
+    if (mode === 'resize' && slider?.id === 'chart-time' && chart.tooltip.getActiveElements().length) {
+      positionReading(chart, slider.valueAsNumber);
+    }
+  },
   afterDatasetsDraw(chart) {
     const a = chart._pkAnnotations;
     if (!a) return;
@@ -192,6 +199,13 @@ function labelsAt(chart, x) {
   return lines;
 }
 
+function positionReading(chart, index) {
+  const x = chart.data.datasets[0].data[index].x;
+  chart.tooltip.setActiveElements([{ datasetIndex: 0, index }], {
+    x: chart.scales.x.getPixelForValue(x), y: chart.chartArea.top
+  });
+}
+
 function bindChartTime(chart, slider) {
   function inspect(showTooltip) {
     const index = slider.valueAsNumber;
@@ -199,8 +213,7 @@ function bindChartTime(chart, slider) {
     const labels = [Number(x.toFixed(5)) + ' h', ...labelsAt(chart, x)];
     slider.setAttribute('aria-valuetext', labels.join(', '));
     if (!showTooltip) return;
-    const active = [{ datasetIndex: 0, index }];
-    chart.tooltip.setActiveElements(active, { x: chart.scales.x.getPixelForValue(x), y: chart.chartArea.top });
+    positionReading(chart, index);
     chart.draw();
   }
   function dismiss() {
