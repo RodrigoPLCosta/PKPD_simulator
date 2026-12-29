@@ -15,9 +15,12 @@ import { initControls, getChartRef } from './ui/controls.js';
 import { initTheme } from './ui/theme.js';
 
 /* ── Init ── */
-initControls();
-initTheme(getChartRef());
-document.getElementById('startup').remove();
+// The chart needs the stylesheet's colors and layout before its first render.
+if (getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()) {
+  initControls();
+  initTheme(getChartRef());
+  document.getElementById('startup').remove();
+}
 
 /* ── Service Worker registration ── */
 if ('serviceWorker' in navigator) {
