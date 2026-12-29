@@ -104,6 +104,7 @@ it('anchors the keyboard reading to the resized scale without reopening a dismis
   const slider = el('chart-time');
   slider.focus();
   const reading = at(48);
+  slider.scrollIntoView = vi.fn();
   const active = [{ datasetIndex: 0, index: slider.valueAsNumber }];
   chart.tooltip.getActiveElements = () => active;
   chart.tooltip.setActiveElements.mockClear();
@@ -112,6 +113,8 @@ it('anchors the keyboard reading to the resized scale without reopening a dismis
     chart.scales.x.getPixelForValue = x => right * x / 48;
     pkLabelPlugin.afterUpdate(chart, { mode: 'resize' });
     expect(chart.tooltip.setActiveElements).toHaveBeenLastCalledWith(active, { x: right, y: chart.chartArea.top });
+    expect(slider.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    slider.scrollIntoView.mockClear();
     expect(slider).toHaveFocus();
     expect(slider).toHaveAttribute('aria-valuetext', reading);
   }
@@ -121,4 +124,5 @@ it('anchors the keyboard reading to the resized scale without reopening a dismis
   chart.tooltip.setActiveElements.mockClear();
   pkLabelPlugin.afterUpdate(chart, { mode: 'resize' });
   expect(chart.tooltip.setActiveElements).not.toHaveBeenCalled();
+  expect(slider.scrollIntoView).not.toHaveBeenCalled();
 });

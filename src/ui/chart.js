@@ -104,6 +104,7 @@ export const pkLabelPlugin = {
     const slider = document.activeElement;
     if (mode === 'resize' && slider?.id === 'chart-time' && chart.tooltip.getActiveElements().length) {
       positionReading(chart, slider.valueAsNumber);
+      slider.scrollIntoView({ block: 'nearest' });
     }
   },
   afterDatasetsDraw(chart) {

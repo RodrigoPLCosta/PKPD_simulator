@@ -113,7 +113,10 @@ svg { flex: none; vertical-align: middle }
   .ct-a, .sb, .hd { padding-inline: var(--s4) }
 }
 @media (max-width: 768px) {
-  html { scroll-padding-top: calc(var(--s8) + var(--s6) + var(--s2)) }
+  html {
+    --header-space: calc(var(--s8) + var(--s6) + var(--s2));
+    scroll-padding-top: var(--header-space);
+  }
   .ly { display: block }
   .hd {
     position: sticky;

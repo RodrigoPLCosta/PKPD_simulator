@@ -330,9 +330,21 @@ export function initControls() {
   renderDrugList();
 
   // Focus and hover can belong to different cards. The latest interaction wins.
+  function positionTip() {
+    const card = document.querySelector('#ms .tip-open');
+    if (!card) return;
+    const box = card.getBoundingClientRect();
+    const header = document.querySelector('.hd').getBoundingClientRect();
+    const above = box.top - Math.max(0, header.bottom);
+    const below = window.innerHeight - box.bottom;
+    card.classList.toggle('tip-below', above < card.querySelector('.tip').offsetHeight && below > above);
+  }
+  window.addEventListener('scroll', positionTip);
+  window.addEventListener('resize', positionTip);
   function showTip(card) {
     document.querySelector('#ms .tip-open')?.classList.remove('tip-open');
     card?.classList.add('tip-open');
+    if (card) positionTip();
   }
   for (const card of document.querySelectorAll('.mc')) {
     card.addEventListener('mouseenter', () => showTip(card));
