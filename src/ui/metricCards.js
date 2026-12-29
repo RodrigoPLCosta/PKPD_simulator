@@ -1,4 +1,4 @@
-import { avibactamPercent, displayConcentration, displayTrough, formatMetricValue } from '../engine/pkpdTargets.js';
+import { avibactamPercent, displayConcentration, displayTrough, displayValue, formatMetricValue } from '../engine/pkpdTargets.js';
 
 const FAMILY_BY_CAT = {
   Carbapenem: 'Beta-lactâmico',
@@ -101,7 +101,7 @@ export function renderMetrics(drug, state, r, metric) {
   const secondary = document.getElementById('secondary-context');
   secondary.hidden = !metric.joint;
   secondary.textContent = metric.joint ? jointDetails(drug, state) : '';
-  document.getElementById('m-cmax').innerHTML = r.cmax + ' <span class="mu">mg/L</span>';
+  document.getElementById('m-cmax').innerHTML = displayValue(r, 'cmax') + ' <span class="mu">mg/L</span>';
   document.getElementById('target-label').textContent = targetLabel(metric);
   const interval = shadedInterval(r, metric);
   document.getElementById('lg-fill').hidden = !interval;
@@ -113,9 +113,9 @@ export function renderMetrics(drug, state, r, metric) {
     : `Concentração total em ${r.cminTime} h, no fim do último ciclo completo.`;
   const trough = day4 ? metric.value : displayTrough(state.sel, drug, r);
   document.getElementById('m-cmin').innerHTML = trough === '—' ? trough : trough + ' <span class="mu">mg/L</span>';
-  const auc = metric.card === 'auc' ? metric : { label: 'AUC₂₄/MIC', value: r.aucMic, unit: 'h' };
-  const peak = metric.card === 'cmaxmic' ? metric : { label: 'Cmax/MIC', value: r.cmaxTotalMic };
-  const time = metric.card === 'tmic' ? metric : { label: 'fT>MIC', value: r.pctMIC, unit: '%' };
+  const auc = metric.card === 'auc' ? metric : { label: 'AUC₂₄/MIC', value: displayValue(r, 'aucMic'), unit: 'h' };
+  const peak = metric.card === 'cmaxmic' ? metric : { label: 'Cmax/MIC', value: displayValue(r, 'cmaxTotalMic') };
+  const time = metric.card === 'tmic' ? metric : { label: 'fT>MIC', value: displayValue(r, 'pctMIC'), unit: '%' };
   document.getElementById('mc-tmic').classList.toggle('joint', metric.joint);
   document.getElementById('mc-tmic').hidden = !!drug.noFree;
   const label = (metric.joint ? 'Ceftazidima ' : '') + metric.label;
