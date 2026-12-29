@@ -58,12 +58,19 @@ it.each([['dose', 2258], ['wt', 150], ['gfr', 82], ['mic', 9], ['int-scale', 730
   expect(el('btn-undo')).toBeDisabled();
 });
 
-it('still dismisses the drawer from outside a control', () => {
+it.each([
+  ['scrolling back to the top', 88, 0, 260, true],
+  ['swiping mostly sideways', 0, 210, 100, true],
+  ['swiping down from the top', 0, 5, 142, false],
+])('handles %s outside a control', (_, scrollTop, dx, dy, staysOpen) => {
   el('fab-params').click();
   const sidebar = el('sidebar');
-  fireEvent.touchStart(sidebar, { touches: [{ clientY: 461 }] });
-  fireEvent.touchMove(sidebar, { touches: [{ clientY: 581 }] });
-  expect(sidebar).not.toHaveClass('drawer-open');
+  sidebar.scrollTop = scrollTop;
+  fireEvent.touchStart(sidebar, { touches: [{ clientX: 9, clientY: 86 }] });
+  sidebar.scrollTop = 0;
+  fireEvent.touchMove(sidebar, { touches: [{ clientX: 9 + dx, clientY: 86 + dy }] });
+  expect(sidebar.classList.contains('drawer-open')).toBe(staysOpen);
+  expect(el('fab-params')).toHaveAttribute('aria-expanded', String(staysOpen));
 });
 
 it('previews a horizontal touch drag and reverts it when interrupted', () => {
