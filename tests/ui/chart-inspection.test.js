@@ -97,3 +97,28 @@ it('uses one time anchor and the same readings for pointer, touch and keyboard',
     vi.doUnmock('../../src/ui/chartRuntime.js');
   }
 });
+
+it('anchors the keyboard reading to the resized scale without reopening a dismissed tooltip', async () => {
+  const { chart, at } = await inspect();
+  const { pkLabelPlugin } = await import('../../src/ui/chart.js');
+  const slider = el('chart-time');
+  slider.focus();
+  const reading = at(48);
+  const active = [{ datasetIndex: 0, index: slider.valueAsNumber }];
+  chart.tooltip.getActiveElements = () => active;
+  chart.tooltip.setActiveElements.mockClear();
+
+  for (const right of [1028, 489]) {
+    chart.scales.x.getPixelForValue = x => right * x / 48;
+    pkLabelPlugin.afterUpdate(chart, { mode: 'resize' });
+    expect(chart.tooltip.setActiveElements).toHaveBeenLastCalledWith(active, { x: right, y: chart.chartArea.top });
+    expect(slider).toHaveFocus();
+    expect(slider).toHaveAttribute('aria-valuetext', reading);
+  }
+
+  fireEvent.keyDown(slider, { key: 'Escape' });
+  chart.tooltip.getActiveElements = () => [];
+  chart.tooltip.setActiveElements.mockClear();
+  pkLabelPlugin.afterUpdate(chart, { mode: 'resize' });
+  expect(chart.tooltip.setActiveElements).not.toHaveBeenCalled();
+});
