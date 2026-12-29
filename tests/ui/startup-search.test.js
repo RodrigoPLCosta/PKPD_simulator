@@ -15,8 +15,16 @@ it('keeps provisional results out of view until initialization completes', async
 it.each([
   ['piperacilina', 'piptazo'],
   ['ampicilina', 'ampicSulb'],
-  ['avibactam', 'ceftazAvi']
-])('finds a combination by its component %s', async (query, key) => {
+  ['avibactam', 'ceftazAvi'],
+  ['anfotericina', 'amphoB_lipo'],
+  [' Anfotericina B lipossomal ', 'amphoB_lipo'],
+  ['TAZOBACTAM', 'piptazo'],
+  ['piperacilina/tazobactam', 'piptazo'],
+  ['sulbactam', 'ampicSulb'],
+  ['ampicilina + sulbactam', 'ampicSulb'],
+  ['aminoglicosideo', 'gentamicin'],
+  ['aminoglicosídeo', 'amikacin']
+])('finds a drug by name, class or component %s', async (query, key) => {
   await renderApp();
   document.getElementById('btn-select-drug').click();
   fireEvent.input(document.getElementById('drug-search'), { target: { value: query } });

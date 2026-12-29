@@ -22,7 +22,7 @@
   border-radius: 10px;
   box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(10.5em, 1fr);
   gap: var(--s2);
 }
 .drug-search-wrap { position: relative; min-width: 0 }
