@@ -177,13 +177,24 @@ function configureDrug(k) {
   });
 }
 
+const searchAliases = {
+  amphoB_lipo: 'Anfotericina B lipossomal',
+  piptazo: 'Piperacilina/Tazobactam',
+  ampicSulb: 'Ampicilina/Sulbactam'
+};
+
+function normalizeSearch(text) {
+  return text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\b[\s/+–-]+\b/g, ' ');
+}
+
 function updateDrugFilter() {
-  const query = activeDrugSearch.trim().toLowerCase();
+  const query = normalizeSearch(activeDrugSearch);
   document.querySelectorAll('.db').forEach(function (b) {
     const dk = b.dataset.k;
     const d = D[dk];
     const matchesClass = activeClassFilter === 'all' || d.cat === activeClassFilter;
-    const haystack = [d.l, d.cat, dk, d.activeName, d.avibactam?.activeName].filter(Boolean).join(' ').toLowerCase();
+    const names = [d.l, d.cat, dk, d.activeName, d.avibactam?.activeName, searchAliases[dk]];
+    const haystack = normalizeSearch(names.filter(Boolean).join(' '));
     const matchesSearch = !query || haystack.includes(query);
     b.parentElement.hidden = !(matchesClass && matchesSearch);
   });
