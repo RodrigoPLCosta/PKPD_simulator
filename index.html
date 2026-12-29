@@ -12,6 +12,17 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<style>
+  /* Keep the chart measurable while loading, even if the stylesheet fails. */
+  :where(.hd:has(+ #startup)) { display: none }
+  #startup + .ly, .hd:has(+ #startup) :is(.tb, .fab-params) { visibility: hidden }
+  #startup { position: absolute; padding: var(--s4, 16px); font: var(--body, .875rem)/1.5 system-ui, sans-serif; color: var(--ink, #182639) }
+  #startup p { margin: 0 }
+  #startup button {
+    margin-top: 12px; padding: 8px 12px; font: inherit; cursor: pointer;
+    background: var(--accent, #1557bb); color: white; border: 0; border-radius: 6px;
+  }
+</style>
 </head>
 <body>
 <header class="hd">
@@ -33,7 +44,10 @@
     </div>
   </div>
 </header>
-<p id="startup" role="status">Carregando simulador…</p>
+<div id="startup">
+  <p role="status">Carregando simulador…</p>
+  <button type="button" hidden>Tentar novamente</button>
+</div>
 <div class="ly">
 <div class="sb-overlay" id="sb-overlay"></div>
 <aside class="sb" id="sidebar" aria-label="Parâmetros" tabindex="-1">
@@ -236,6 +250,25 @@
     <div class="info-card-text"></div>
   </div>
 </div>
+<script>
+  // Deferred modules finish before DOMContentLoaded, including on a slow connection.
+  document.addEventListener('DOMContentLoaded', () => {
+    const startup = document.getElementById('startup');
+    if (!startup) return;
+    startup.nextElementSibling.hidden = true;
+    const message = startup.querySelector('p');
+    message.textContent = 'Não foi possível carregar o simulador.';
+    const retry = startup.querySelector('button');
+    retry.hidden = false;
+    retry.addEventListener('click', () => {
+      if (!navigator.onLine && !navigator.serviceWorker?.controller) {
+        message.textContent = 'Verifique a conexão e tente novamente.';
+        return;
+      }
+      location.reload();
+    });
+  });
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

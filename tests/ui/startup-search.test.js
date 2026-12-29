@@ -6,7 +6,7 @@ it('keeps provisional results out of view until initialization completes', async
   const page = new DOMParser().parseFromString(readCssFixture('index.html'), 'text/html');
   const status = page.querySelector('#startup');
   expect(status.nextElementSibling.matches('.ly')).toBe(true);
-  expect(readCssFixture('src/styles/base.css')).toMatch(/#startup \+ \.ly[^{]*\{\s*visibility: hidden/);
+  expect(page.querySelector('style').textContent).toMatch(/#startup \+ \.ly[^{]*\{\s*visibility: hidden/);
   await renderApp();
   expect(document.querySelector('#startup')).toBeNull();
   expect(document.getElementById('m-cmax')).not.toHaveTextContent('—');
