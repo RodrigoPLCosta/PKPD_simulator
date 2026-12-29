@@ -491,13 +491,22 @@ export function initControls() {
   fabBtn.addEventListener('click', () => setDrawer(!sidebar.classList.contains('drawer-open')));
   overlay.addEventListener('click', closeDrawer);
 
-  let touchStartY;
+  let swipeStart;
   sidebar.addEventListener('touchstart', function (e) {
-    touchStartY = e.touches.length === 1 && !e.target.closest('input, select, button, .track')
-      ? e.touches[0].clientY : null;
+    // Scrolling back to the top must not dismiss the drawer in the same swipe.
+    swipeStart = sidebar.classList.contains('drawer-open') && sidebar.scrollTop <= 0
+      && e.touches.length === 1 && !e.target.closest('input, select, button, .track')
+      ? e.touches[0] : null;
   }, { passive: true });
   sidebar.addEventListener('touchmove', function (e) {
-    if (touchStartY != null && e.touches[0].clientY - touchStartY > 60 && sidebar.scrollTop <= 0) closeDrawer();
+    if (!swipeStart) return;
+    const { clientX, clientY } = e.touches[0];
+    const dy = clientY - swipeStart.clientY;
+    if (sidebar.scrollTop > 0) swipeStart = null;
+    else if (dy > 60 && dy > Math.abs(clientX - swipeStart.clientX)) {
+      swipeStart = null;
+      closeDrawer();
+    }
   }, { passive: true });
 
   document.addEventListener('keydown', function (e) {
