@@ -318,12 +318,26 @@ export function initControls() {
   }
   renderDrugList();
 
-  // Backward tabbing can leave the explanation above the viewport.
+  // Focus and hover can belong to different cards. The latest interaction wins.
+  function showTip(card) {
+    document.querySelector('#ms .tip-open')?.classList.remove('tip-open');
+    card?.classList.add('tip-open');
+  }
   for (const card of document.querySelectorAll('.mc')) {
+    card.addEventListener('mouseenter', () => showTip(card));
+    card.addEventListener('mouseleave', () => {
+      if (document.activeElement !== card) card.classList.remove('tip-open');
+    });
+    card.addEventListener('click', () => showTip(card));
+    card.addEventListener('blur', () => card.classList.remove('tip-open'));
     card.addEventListener('focus', () => {
+      showTip(card);
       card.querySelector('.tip').scrollIntoView({ block: 'nearest' });
     });
   }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') showTip(null);
+  });
 
   // Scenarios
   SCENARIOS.forEach(function (s, index) {
