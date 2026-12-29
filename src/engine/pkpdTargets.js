@@ -48,7 +48,7 @@ function measure(r, field) {
   return (r.raw ?? r)[field];
 }
 
-function displayValue(r, field, limits) {
+export function displayValue(r, field, limits = []) {
   const raw = measure(r, field);
   if (!Number.isFinite(raw)) return '—';
   const rounded = Number.isFinite(r[field]) ? r[field] : raw;

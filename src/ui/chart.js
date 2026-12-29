@@ -1,7 +1,7 @@
 /**
  * Chart module — Chart.js integration, datasets, and custom plugin.
  */
-import { displayConcentration, displayTrough, primaryMetric } from '../engine/pkpdTargets.js';
+import { displayConcentration, displayTrough, displayValue, primaryMetric } from '../engine/pkpdTargets.js';
 import Chart from './chartRuntime.js';
 import { colorSeries, readThemeTokens } from './theme.js';
 
@@ -124,26 +124,35 @@ export const pkLabelPlugin = {
     const cxMax = xScale.getPixelForValue(a.cmax.x);
     const cyMax = yScale.getPixelForValue(a.cmax.y);
     ctx.font = `500 ${size}px system-ui`;
-    ctx.fillStyle = theme.accent;
-    ctx.textAlign = 'left';
-    const cmaxLabel = compact ? 'Cmax' : 'Cmax ' + a.r.cmax;
-    let labelX = cxMax + 10;
-    let labelY = cyMax - 8;
-    if (labelX + ctx.measureText(cmaxLabel).width > chart.chartArea.right) { ctx.textAlign = 'right'; labelX = cxMax - 10; }
-    if (labelY < chart.chartArea.top + size + 2) labelY = cyMax + size + 2;
-    if (cxMax <= chart.chartArea.right) label(cmaxLabel, labelX, labelY);
+    function place(text, x, y) {
+      const width = ctx.measureText(text).width;
+      const left = x + 10 + width > chart.chartArea.right ? x - 10 - width : x + 10;
+      return { text, left, right: left + width, y };
+    }
 
-    const metric = a.metric;
-    const caption = metric.field === 'day4Trough' ? 'Vale D4' : a.r.continuous ? 'Fim' : 'Vale';
+    const cmaxLabel = compact ? 'Cmax' : 'Cmax ' + displayValue(a.r, 'cmax');
+    const peak = place(cmaxLabel, cxMax, cyMax - 8);
+    const minY = chart.chartArea.top + size + 2;
+    if (peak.y < minY) peak.y = cyMax + size + 2;
+
+    const caption = a.metric.field === 'day4Trough' ? 'Vale D4' : a.r.continuous ? 'Fim' : 'Vale';
+    ctx.textAlign = 'left';
     if (a.cmin && a.cmin.x !== a.cmax.x) {
       const x = xScale.getPixelForValue(a.cmin.x);
       const y = yScale.getPixelForValue(a.cmin.y);
-      ctx.fillStyle = theme.axisColor;
       const text = compact ? caption : caption + ' ' + displayTrough(a.sel, a.drug, a.r);
-      const flip = x + 10 + ctx.measureText(text).width > chart.chartArea.right;
-      ctx.textAlign = flip ? 'right' : 'left';
-      label(text, x + (flip ? -10 : 10), y + size + 8 > chart.chartArea.bottom ? y - size - 4 : y + size + 4);
+      const trough = place(text, x, y + size + 8 > chart.chartArea.bottom ? y - size - 4 : y + size + 4);
+      // Keep the peak above the trough when both captions share the same space.
+      const gap = size + 4;
+      if (peak.left < trough.right + 4 && trough.left < peak.right + 4 && Math.abs(peak.y - trough.y) < gap) {
+        if (trough.y - gap >= minY) peak.y = trough.y - gap;
+        else trough.y = peak.y + gap;
+      }
+      ctx.fillStyle = theme.axisColor;
+      label(trough.text, trough.left, trough.y);
     }
+    ctx.fillStyle = theme.accent;
+    if (cxMax <= chart.chartArea.right) label(peak.text, peak.left, peak.y);
 
     ctx.restore();
   }
