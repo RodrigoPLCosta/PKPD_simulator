@@ -65,7 +65,7 @@ sub { line-height: 0 }
   border-radius: 6px;
   z-index: 1;
 }
-.mc:is(:focus,:hover) .tip { display: block }
+.mc.tip-open .tip { display: block }
 .mc:nth-last-child(-n+2) .tip { right: 0 }
 #info-alert { margin-bottom: var(--s4) }
 #info-alert[data-level=danger] { border-left: 3px solid; padding-left: var(--s2) }
